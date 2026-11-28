@@ -1991,5 +1991,23 @@
     },
     "estimate": "estimativa",
     "footer": "Horas e tempos de deslocação são estimativas. Antes de ir, confirme horários, preços e horários dos transportes nos sites oficiais. Feito com a TriPlan."
+  },
+  "globe": {
+    "search": "Pesquisar destinos",
+    "searchPlaceholder": "Pesquisar destinos…",
+    "go": "Ir para o destino",
+    "roleDescription": "globo interativo",
+    "label": "Globo dos destinos TriPlan",
+    "help": "Arraste para rodar · roda do rato ou pinça para zoom",
+    "pinLabel": "{city}, {country}",
+    "explore": "Explorar destino",
+    "close": "Fechar",
+    "controls": "Controlos do globo",
+    "zoomIn": "Aproximar",
+    "zoomOut": "Afastar",
+    "reset": "Ver o mundo inteiro",
+    "showing": "{n} de {total} destinos · aproxime para ver mais",
+    "noWebgl": "O seu navegador não consegue mostrar o globo 3D. Todos os destinos estão na lista abaixo.",
+    "showingAll": "Os {total} destinos estão visíveis"
   }
 }

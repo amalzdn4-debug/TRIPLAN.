@@ -2,7 +2,7 @@ import type { ComponentType, SVGProps } from "react";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, BedDouble, Bike, Bookmark, BusFront, CalendarDays, Car, Check, ChevronDown, ChevronLeft,
   ChevronRight, Clock, Coffee, Compass, Copy, ExternalLink, Flag, Footprints, Gem, Globe, GripVertical, Heart, House, Info, Leaf,
-  Lock, LockOpen, LogOut, Luggage, Mail, Map as MapIcon, MapPin, Menu, Moon, Pause, Pencil, Plane, Play, Plus, RefreshCw, Route,
+  Lock, LockOpen, LogOut, Luggage, Mail, Map as MapIcon, MapPin, Menu, Minus, Moon, Pause, Pencil, Plane, Play, Plus, RefreshCw, Route,
   Search, Settings, ShieldCheck, Ship, Shuffle, SlidersHorizontal, Sparkles, Star, Sun, Ticket, TrainFront, Trash2, TriangleAlert,
   User, Users, UtensilsCrossed, Wallet, X,
 } from "lucide-react";
@@ -16,7 +16,7 @@ const LUCIDE = {
   plane: Plane, bed: BedDouble, utensils: UtensilsCrossed, pin: MapPin, luggage: Luggage, car: Car, map: MapIcon, calendar: CalendarDays,
   sparkles: Sparkles, users: Users, gem: Gem, arrowRight: ArrowRight, arrowLeft: ArrowLeft, chevronDown: ChevronDown, chevronRight: ChevronRight,
   chevronLeft: ChevronLeft, play: Play, pause: Pause, menu: Menu, close: X, globe: Globe, lock: Lock, unlock: LockOpen, trash: Trash2,
-  grip: GripVertical, refresh: RefreshCw, shuffle: Shuffle, plus: Plus, heart: Heart, bookmark: Bookmark, flag: Flag, star: Star, clock: Clock,
+  grip: GripVertical, refresh: RefreshCw, shuffle: Shuffle, plus: Plus, minus: Minus, heart: Heart, bookmark: Bookmark, flag: Flag, star: Star, clock: Clock,
   walk: Footprints, bus: BusFront, bike: Bike, external: ExternalLink, check: Check, info: Info, alert: TriangleAlert, search: Search,
   filter: SlidersHorizontal, user: User, logout: LogOut, coffee: Coffee, moon: Moon, sun: Sun, home: House, compass: Compass, route: Route,
   wallet: Wallet, settings: Settings, copy: Copy, edit: Pencil, shield: ShieldCheck, leaf: Leaf, mail: Mail, verified: BadgeCheck,

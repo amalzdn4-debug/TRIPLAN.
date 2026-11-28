@@ -4,6 +4,7 @@ import { getDestinationCards } from "@/lib/destinations";
 import { countryName } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
 import { Reveal } from "@/components/ui/Reveal";
+import { GlobeExplorer } from "@/components/destinations/GlobeExplorer";
 
 const ORDER = ["europe", "mena", "asia", "north_america", "south_america", "africa", "oceania"];
 
@@ -22,18 +23,34 @@ export default async function DestinationsIndex({ params }: { params: Promise<{ 
   const cards = await getDestinationCards(locale);
   return (
     <>
-      <header className="page-header">
-        <div className="container">
-          <span className="eyebrow">{t("eyebrow")}</span>
-          <h1>{t("title")}</h1>
-          <p className="lead">{t("lead")}</p>
-          <nav className="cluster" style={{ marginBlockStart: 24 }} aria-label={t("jump")}>
-            {ORDER.filter((c) => cards.some((d) => d.continent === c)).map((c) => (
-              <a key={c} href={`#${c}`} className="btn btn--sm">
-                {te(`continents.${c}`)}
-              </a>
-            ))}
-          </nav>
+      {/* World explorer: the existing destinations on an interactive globe (the A–Z list below stays). */}
+      <header className="page-header dest-explorer">
+        <div className="container dest-explorer__grid">
+          <div className="dest-explorer__intro">
+            <span className="eyebrow">{t("eyebrow")}</span>
+            <h1>{t("title")}</h1>
+            <p className="lead">{t("lead")}</p>
+            <nav className="cluster dest-explorer__jump" aria-label={t("jump")}>
+              {ORDER.filter((c) => cards.some((d) => d.continent === c)).map((c) => (
+                <a key={c} href={`#${c}`} className="btn btn--sm">
+                  {te(`continents.${c}`)}
+                </a>
+              ))}
+            </nav>
+          </div>
+          <GlobeExplorer
+            destinations={cards.map((d) => ({
+              slug: d.slug,
+              city: d.city,
+              country: countryName(d.countryCode, locale),
+              lat: d.lat,
+              lng: d.lng,
+              summary: d.summary.length > 180 ? `${d.summary.slice(0, 177).trimEnd()}…` : d.summary,
+              popularity: d.popularity,
+              featured: d.featured,
+              image: d.image ? { url: d.image.url, alt: d.image.alt, fallbacks: d.image.fallbacks?.slice(0, 3) } : null,
+            }))}
+          />
         </div>
       </header>
       <section className="section section--tight">

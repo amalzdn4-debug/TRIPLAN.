@@ -271,3 +271,15 @@ No PostgreSQL installation is needed locally. To use the real Neon database loca
 - **Downloads (owner only):** `/[locale]/trips/[id]/print` (print / Save as PDF), and
   `/api/trips/[id]/export?format=kml` (map) or `?format=ics` (calendar; `&detail=days` for one event
   per day). "Download my data" now includes trip costs and people.
+
+## Destinations globe (November 2026)
+
+- The Destinations page (`/[locale]/destinations`) now opens with an interactive 3D globe of the
+  existing destinations (same data, same `/destinations/[slug]` links). The A–Z list below is unchanged.
+- **No new dependency**: the globe is drawn with the browser's own WebGL (`src/lib/globe-gl.ts`);
+  maths in `src/lib/globe-math.ts` (unit-tested). If a browser can't do WebGL, the list still works.
+- **Earth image**: `public/globe/earth-lights.jpg` — "city lights" drawn by `scripts/globe-texture.py`
+  from GeoNames city locations (CC BY 4.0, credited on the globe). To use a satellite image instead
+  (e.g. NASA's public-domain "Black Marble" night lights), upload a 2:1 equirectangular JPEG
+  (4096 × 2048 recommended, under ~1 MB) to `public/globe/` and update `src/config/globe.ts`
+  (file name and credit).

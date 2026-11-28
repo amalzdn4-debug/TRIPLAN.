@@ -1991,5 +1991,23 @@
     },
     "estimate": "估计",
     "footer": "时间和路程时间均为估计。出发前请在官方网站核实开放时间、价格和交通时刻表。由 TriPlan 制作。"
+  },
+  "globe": {
+    "search": "搜索目的地",
+    "searchPlaceholder": "搜索目的地…",
+    "go": "前往目的地",
+    "roleDescription": "交互式地球仪",
+    "label": "TriPlan 目的地地球仪",
+    "help": "拖动旋转 · 滚轮或双指缩放",
+    "pinLabel": "{city}，{country}",
+    "explore": "探索目的地",
+    "close": "关闭",
+    "controls": "地球仪控制",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "reset": "显示整个世界",
+    "showing": "显示 {total} 个目的地中的 {n} 个 · 放大查看更多",
+    "noWebgl": "你的浏览器无法显示 3D 地球仪。所有目的地都列在下方。",
+    "showingAll": "已显示全部 {total} 个目的地"
   }
 }

@@ -3871,3 +3871,444 @@ a.pick-chip {
     break-after: avoid;
   }
 }
+
+/* ═════════ Destinations: interactive globe (world explorer) ═════════ */
+.dest-explorer {
+  background: radial-gradient(120% 90% at 70% 40%, #12305a 0%, #0C2039 55%, #081629 100%);
+  color: #F1EEE5;
+  overflow: hidden;
+}
+.dest-explorer h1,
+.dest-explorer .lead {
+  color: #F1EEE5;
+}
+.dest-explorer .eyebrow {
+  color: #C6A669;
+}
+.dest-explorer__grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) 1.6fr;
+  gap: 24px;
+  align-items: center;
+}
+.dest-explorer__jump {
+  margin-block-start: 24px;
+}
+.dest-explorer__jump .btn {
+  background: transparent;
+  color: #F1EEE5;
+  border-color: rgba(241, 238, 229, 0.35);
+}
+.dest-explorer__jump .btn:hover {
+  border-color: #C6A669;
+  color: #C6A669;
+}
+@media (max-width: 900px) {
+  .dest-explorer__grid {
+    grid-template-columns: 1fr;
+  }
+}
+.globe {
+  position: relative;
+  display: grid;
+  gap: 12px;
+}
+.globe-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: 420px;
+  justify-self: end;
+  inline-size: 100%;
+  padding: 4px 4px 4px 14px;
+  border-radius: 999px;
+  background: #F1EEE5;
+  color: #0C2039;
+}
+.globe-search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  padding-block: 8px;
+  outline: none;
+}
+.globe-search svg {
+  inline-size: 18px;
+  block-size: 18px;
+  flex: none;
+}
+.globe-search__go {
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 999px;
+  border: 0;
+  background: #C6A669;
+  color: #0C2039;
+  cursor: pointer;
+}
+.globe-search:focus-within {
+  box-shadow: 0 0 0 3px rgba(198, 166, 105, 0.6);
+}
+.globe-stage {
+  position: relative;
+  block-size: clamp(420px, 68vh, 720px);
+  border-radius: 24px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+.globe-stage:active {
+  cursor: grabbing;
+}
+.globe-stage:focus-visible {
+  box-shadow: inset 0 0 0 2px #C6A669;
+}
+.globe-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.globe-stage.is-ready .globe-canvas {
+  opacity: 1;
+}
+/* Soft glow behind the Earth, and a thin champagne orbit line (as in the mood board). */
+.globe-halo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(98, 140, 205, 0.22) 0 26%, rgba(98, 140, 205, 0.07) 34%, transparent 44%);
+}
+.globe-halo::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 118%;
+  aspect-ratio: 2.4;
+  border: 1px solid rgba(198, 166, 105, 0.22);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-14deg);
+}
+.globe-nogl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #F1EEE5;
+}
+.globe-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.globe-pin {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+  /* Anchored at the pin's tip. */
+  translate: -50% -100%;
+  will-change: transform;
+  transition: opacity 200ms ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #F1EEE5;
+}
+[dir="rtl"] .globe-pin {
+  inset-inline-start: auto;
+  left: 0;
+}
+.globe-pin[hidden] {
+  display: none;
+}
+.globe-pin__icon {
+  inline-size: 18px;
+  block-size: 24px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 6px rgba(198, 166, 105, 0.35));
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: 50% 100%;
+  order: 2;
+}
+.globe-pin--t1 .globe-pin__icon {
+  inline-size: 22px;
+  block-size: 30px;
+}
+.globe-pin--t3 .globe-pin__icon {
+  inline-size: 15px;
+  block-size: 20px;
+}
+.globe-pin:hover .globe-pin__icon,
+.globe-pin:focus-visible .globe-pin__icon {
+  transform: scale(1.25);
+}
+.globe-pin.is-selected .globe-pin__icon {
+  transform: scale(1.45);
+}
+/* A slow, subtle pulse ring under the best-known destinations and the selected one. */
+.globe-pin--t1::after,
+.globe-pin.is-selected::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -5px;
+  inset-inline-start: 50%;
+  inline-size: 18px;
+  block-size: 7px;
+  margin-inline-start: -9px;
+  border-radius: 50%;
+  border: 1px solid rgba(198, 166, 105, 0.8);
+  animation: globe-pulse 2.6s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes globe-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+.globe-pin__label {
+  /* Out of the button's box: only the pin itself is the click target. */
+  position: absolute;
+  inset-block-end: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(12, 32, 57, 0.78);
+  border: 1px solid rgba(198, 166, 105, 0.45);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 180ms ease, transform 180ms ease;
+  pointer-events: none;
+}
+.globe-pin.has-label .globe-pin__label,
+.globe-pin:hover .globe-pin__label,
+.globe-pin:focus-visible .globe-pin__label,
+.globe-pin.is-selected .globe-pin__label {
+  opacity: 1;
+  transform: none;
+}
+.globe-pin:focus-visible {
+  outline: none;
+}
+.globe-pin:focus-visible .globe-pin__label {
+  box-shadow: 0 0 0 2px #C6A669;
+}
+.globe-card {
+  position: absolute;
+  inline-size: 300px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(12, 32, 57, 0.92);
+  border: 1px solid rgba(198, 166, 105, 0.45);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  color: #F1EEE5;
+  backdrop-filter: blur(10px);
+  animation: globe-card-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: 3;
+  outline: none;
+}
+@keyframes globe-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+.globe-card__photo {
+  position: relative;
+  block-size: 150px;
+}
+.globe-card__close {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(241, 238, 229, 0.5);
+  background: rgba(12, 32, 57, 0.6);
+  color: #F1EEE5;
+  cursor: pointer;
+}
+.globe-card__close svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+.globe-card__body {
+  padding: 16px 18px 18px;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.globe-card__body h3 {
+  margin: 0;
+  color: #F1EEE5;
+  font-size: var(--fs-lg);
+}
+.globe-card__country {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: #C6A669;
+}
+.globe-card__summary {
+  margin: 0 0 6px;
+  font-size: var(--fs-sm);
+  color: rgba(241, 238, 229, 0.85);
+}
+.globe-controls {
+  position: absolute;
+  inset-inline-end: 16px;
+  inset-block-end: 50%;
+  transform: translateY(50%);
+  display: grid;
+  gap: 10px;
+  z-index: 2;
+}
+.globe-ctl {
+  display: grid;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 999px;
+  border: 1px solid rgba(241, 238, 229, 0.4);
+  background: rgba(12, 32, 57, 0.55);
+  color: #F1EEE5;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+.globe-ctl:hover,
+.globe-ctl:focus-visible {
+  border-color: #C6A669;
+  color: #C6A669;
+}
+.globe-ctl svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.globe-help,
+.globe-status,
+.globe-credit {
+  position: absolute;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(8, 22, 41, 0.55);
+  font-size: 12px;
+  color: rgba(241, 238, 229, 0.8);
+  pointer-events: none;
+  z-index: 2;
+}
+.globe-help {
+  inset-block-end: 14px;
+  inset-inline-start: 16px;
+}
+.globe-status {
+  inset-block-start: 14px;
+  inset-inline-start: 16px;
+}
+.globe-credit {
+  inset-block-end: 14px;
+  inset-inline-end: 16px;
+  pointer-events: auto;
+}
+.globe-credit a {
+  color: inherit;
+}
+.globe-stage.is-nogl .globe-controls,
+.globe-stage.is-nogl .globe-help,
+.globe-stage.is-nogl .globe-pins {
+  display: none;
+}
+@media (max-width: 760px) {
+  .globe-stage {
+    block-size: min(64svh, 540px);
+    border-radius: 18px;
+  }
+  .globe-card {
+    scroll-margin-block-end: calc(var(--bottom-nav-h, 64px) + 16px);
+  }
+  .globe-search {
+    justify-self: stretch;
+    max-inline-size: none;
+  }
+  /* Phones: the card is a sheet at the bottom of the globe. */
+  .globe-card {
+    inset-inline: 10px;
+    inset-block-end: 10px;
+    inline-size: auto;
+    display: grid;
+    grid-template-columns: 110px 1fr;
+  }
+  .globe-card__photo {
+    block-size: auto;
+    min-block-size: 140px;
+  }
+  .globe-card__body {
+    padding: 12px 14px 14px;
+  }
+  .globe-controls {
+    inset-block-end: auto;
+    transform: none;
+  }
+  .globe-help {
+    inset-block-end: auto;
+    inset-block-start: 12px;
+    inset-inline-start: 12px;
+    max-inline-size: calc(100% - 90px);
+  }
+  .globe-controls {
+    inset-inline-end: 12px;
+    inset-block-start: 12px;
+  }
+  .globe-credit {
+    inset-block-end: 8px;
+    inset-inline-end: 8px;
+    font-size: 10px;
+  }
+  .globe-status {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .globe-pin--t1::after,
+  .globe-pin.is-selected::after,
+  .globe-card {
+    animation: none;
+  }
+  .globe-canvas {
+    transition: none;
+  }
+}
+.globe-pin.is-selected,
+.globe-pin:hover,
+.globe-pin:focus-visible {
+  z-index: 2;
+}

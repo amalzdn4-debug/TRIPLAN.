@@ -1991,5 +1991,23 @@
     },
     "estimate": "estimate",
     "footer": "Times and travel times are estimates. Check opening hours, prices and timetables on the official websites before you go. Made with TriPlan."
+  },
+  "globe": {
+    "search": "Search destinations",
+    "searchPlaceholder": "Search destinations…",
+    "go": "Go to destination",
+    "roleDescription": "interactive globe",
+    "label": "Globe of TriPlan destinations",
+    "help": "Drag to rotate · scroll or pinch to zoom",
+    "pinLabel": "{city}, {country}",
+    "explore": "Explore destination",
+    "close": "Close",
+    "controls": "Globe controls",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "reset": "Show the whole world",
+    "showing": "Showing {n} of {total} destinations · zoom in for more",
+    "noWebgl": "Your browser can't show the 3D globe. All destinations are listed below.",
+    "showingAll": "All {total} destinations shown"
   }
 }

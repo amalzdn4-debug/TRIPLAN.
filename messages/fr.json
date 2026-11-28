@@ -1991,5 +1991,23 @@
     },
     "estimate": "estimation",
     "footer": "Les horaires et temps de trajet sont des estimations. Vérifiez horaires d'ouverture, prix et horaires de transport sur les sites officiels avant de partir. Créé avec TriPlan."
+  },
+  "globe": {
+    "search": "Rechercher une destination",
+    "searchPlaceholder": "Rechercher une destination…",
+    "go": "Aller à la destination",
+    "roleDescription": "globe interactif",
+    "label": "Globe des destinations TriPlan",
+    "help": "Faites glisser pour tourner · molette ou pincement pour zoomer",
+    "pinLabel": "{city}, {country}",
+    "explore": "Découvrir la destination",
+    "close": "Fermer",
+    "controls": "Commandes du globe",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "reset": "Voir le monde entier",
+    "showing": "{n} destinations sur {total} · zoomez pour en voir plus",
+    "noWebgl": "Votre navigateur ne peut pas afficher le globe 3D. Toutes les destinations sont listées ci-dessous.",
+    "showingAll": "Les {total} destinations sont affichées"
   }
 }
