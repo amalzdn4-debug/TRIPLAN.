@@ -8,6 +8,7 @@ import { accommodationLinks, activityLinks, flightLinks, luggageLinks, transport
 import { withPartners } from "@/lib/affiliates";
 import { TripWorkspace } from "@/components/itinerary/TripWorkspace";
 import { features } from "@/lib/env";
+import { getBudgetData } from "@/lib/expenses";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale } = await params;
@@ -37,6 +38,7 @@ export default async function TripPage({ params }: { params: Promise<{ locale: s
   }
   const [prefs] = await db.select({ timeFormat: schema.userPreferences.timeFormat, units: schema.userPreferences.units }).from(schema.userPreferences).where(eq(schema.userPreferences.userId, user.id));
   const adults = trip.adults || 1;
+  const budget = await getBudgetData(user.id, trip.id).catch(() => null);
   let planning: TripPlanning = { suggestion: null, nearby: [], stayAreas: [] };
   try {
     planning = await getTripPlanning(trip, locale);
@@ -63,6 +65,7 @@ export default async function TripPage({ params }: { params: Promise<{ locale: s
       timeFormat={prefs?.timeFormat ?? "auto"}
       units={prefs?.units ?? "metric"}
       googleTimes={features.googleRoutes()}
+      budget={budget}
     />
   );
 }

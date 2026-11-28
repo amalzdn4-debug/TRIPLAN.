@@ -2,6 +2,7 @@
 
 import { getLocale, getTranslations } from "next-intl/server";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { eq, and } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { redirect } from "@/i18n/navigation";
@@ -11,6 +12,8 @@ import { detailedTripSchema, fastTripSchema, flattenErrors, formToObject, logist
 import * as trips from "@/lib/trips";
 import type { TravelEnd, TripPreferences } from "@/lib/itinerary/types";
 import { ensureDestinationContent } from "@/lib/enrich/on-demand";
+import { addExpense, addParticipant, deleteExpense, getBudgetData, setBudgetTotal, type BudgetData } from "@/lib/expenses";
+import { EXPENSE_CATEGORIES } from "@/lib/budget";
 
 const ARRAY_KEYS = ["interests", "foodPrefs", "accommodationTypes"];
 
@@ -83,6 +86,7 @@ export async function createTripAction(mode: "fast" | "detailed", _prev: ActionS
     transport: v.transport,
     suggestNearby: v.suggestNearby,
     admissionPreference: v.admissionPreference,
+    mobility: v.mobility,
     morning: v.morning ?? "relaxed",
     dayLength: v.dayLength ?? "flexible",
     activityBalance: v.activityBalance ?? "balanced",
@@ -339,5 +343,50 @@ export async function setSuggestNearbyAction(tripId: string, on: boolean) {
   return withUser(async (uid) => {
     await trips.setSuggestNearby(uid, tripId, Boolean(on));
     return freshWithPlanning(uid, tripId, locale);
+  });
+}
+
+/* ───── Budget tracker (the traveller's own numbers only) ───── */
+
+const expenseSchema = z.object({
+  amount: z.coerce.number().positive().max(1_000_000),
+  category: z.enum(EXPENSE_CATEGORIES),
+  dayIndex: z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().min(0).max(60).nullable()),
+  note: z.string().trim().max(120).default(""),
+  paidBy: z.preprocess((v) => (v === "" || v == null ? null : v), z.string().uuid().nullable()),
+});
+
+export async function addExpenseAction(tripId: string, input: Record<string, unknown>): Promise<{ ok: boolean; error?: string; data?: BudgetData | null }> {
+  const parsed = expenseSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: Object.keys(parsed.error.flatten().fieldErrors)[0] ?? "invalid" };
+  return withUser(async (uid) => {
+    const ok = await addExpense(uid, tripId, parsed.data);
+    return { ok, error: ok ? undefined : "notAllowed", data: await getBudgetData(uid, tripId) };
+  });
+}
+
+export async function deleteExpenseAction(tripId: string, expenseId: string) {
+  return withUser(async (uid) => {
+    const ok = await deleteExpense(uid, tripId, String(expenseId));
+    return { ok, data: await getBudgetData(uid, tripId) };
+  });
+}
+
+export async function addParticipantAction(tripId: string, name: string) {
+  const n = String(name ?? "").trim();
+  if (!n) return { ok: false, error: "name", data: null };
+  return withUser(async (uid) => {
+    const ok = await addParticipant(uid, tripId, n);
+    return { ok, data: await getBudgetData(uid, tripId) };
+  });
+}
+
+export async function setBudgetAction(tripId: string, total: string | number | null) {
+  const v = total === "" || total == null ? null : Number(total);
+  if (v != null && (!Number.isFinite(v) || v <= 0 || v > 10_000_000)) return { ok: false, error: "budget", data: null };
+  return withUser(async (uid) => {
+    const ok = await setBudgetTotal(uid, tripId, v);
+    revalidatePath(`/[locale]/trips/${tripId}`, "page");
+    return { ok, data: await getBudgetData(uid, tripId) };
   });
 }

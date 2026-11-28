@@ -8,6 +8,7 @@ import { chooseMode, estimateLeg, googleMapsDirectionsUrl, haversineMeters, type
 import type { CandidatePlace, IntercityDetails, PlannedDay, PlannedStop, TripPreferences } from "./types";
 import { PER_DAY, type DaySlot, type TripSegment } from "./split";
 import { admissionScore } from "@/lib/admission";
+import { travelPref } from "./types";
 
 /** Getting to/from a station, port or airport around an intercity journey (estimate). */
 export const STATION_TRANSFER_MIN = { train: 25, bus: 25, ferry: 30, flight: 90, car: 10 } as const;
@@ -28,12 +29,23 @@ export function dayStartTime(prefs: Pick<TripPreferences, "morning">): string {
   return prefs.morning === "early" ? "08:00" : "09:30";
 }
 
-export function scorePlace(p: CandidatePlace, prefs: Pick<TripPreferences, "interests" | "children"> & Partial<Pick<TripPreferences, "admissionPreference">>, seedRank = 0): number {
+export function scorePlace(
+  p: CandidatePlace,
+  prefs: Pick<TripPreferences, "interests" | "children"> & Partial<Pick<TripPreferences, "admissionPreference" | "companions" | "budgetCategory" | "mobility">>,
+  seedRank = 0,
+): number {
   const interests = new Set<string>(prefs.interests);
-  let s = 1 + seedRank + admissionScore(prefs.admissionPreference, p.admission);
+  // A budget trip leans towards known-free places even without "prefer free" (half the weight).
+  const admission = admissionScore(prefs.admissionPreference, p.admission) || (prefs.budgetCategory === "budget" ? admissionScore("prefer_free", p.admission) / 2 : 0);
+  let s = 1 + seedRank + admission;
   for (const tag of p.tags) if (interests.has(tag)) s += 2;
   if (p.tags.includes("landmark")) s += 0.75;
-  if (prefs.children > 0 && p.tags.includes("family")) s += 1;
+  const family = prefs.children > 0 || prefs.companions === "family";
+  if (family && p.tags.includes("family")) s += 1.5;
+  if (family && p.tags.includes("nightlife")) s -= 2;
+  if (prefs.companions === "friends" && (p.tags.includes("nightlife") || p.tags.includes("local"))) s += 0.5;
+  if (prefs.companions === "couple" && (p.tags.includes("photography") || p.tags.includes("relaxation"))) s += 0.5;
+  if (prefs.mobility === "limited" && (p.tags.includes("adventure") || p.tags.includes("hiking"))) s -= 3;
   // Widely covered places (many Wikipedia editions) are usually the ones worth the time.
   if (p.popularity) s += Math.min(1.5, p.popularity / 60);
   return s;
@@ -222,7 +234,7 @@ function mealStop(mealType: NonNullable<PlannedStop["mealType"]>, near: Candidat
 }
 
 /** Recomputes start times and travel legs for an ordered list of stops. */
-export function scheduleDay(stops: PlannedStop[], startTime: string, transport: TripPreferences["transport"]): PlannedStop[] {
+export function scheduleDay(stops: PlannedStop[], startTime: string, transport: TripPreferences["transport"] | "step_free"): PlannedStop[] {
   let cursor = toMinutes(startTime);
   const out = stops.map((s) => ({ ...s }));
   // A journey stop without a known station sits at the destination centre: the transfer to/from the
@@ -296,13 +308,35 @@ export interface BuildDayInput {
   radiusM?: number;
 }
 
+/**
+ * Sights per normal day from the traveller's answers: pace, activity balance, day length, mobility,
+ * and who is travelling (families with children: at most 3 so there's time for breaks).
+ */
+export function planTarget(prefs: Pick<TripPreferences, "pace" | "activityBalance" | "children"> & Partial<Pick<TripPreferences, "dayLength" | "mobility" | "companions">>): number {
+  let target: number = PER_DAY[prefs.pace];
+  if (prefs.activityBalance === "more_activities") target += 1;
+  if (prefs.activityBalance === "more_free_time") target -= 1;
+  if (prefs.dayLength === "full") target += 1;
+  if (prefs.mobility === "limited") target -= 1;
+  if (prefs.children > 0 || prefs.companions === "family") target = Math.min(target, 3);
+  return Math.max(1, Math.min(5, target));
+}
+
+/** On trips of 4+ days, every third day is lighter (one sight fewer) unless the traveller wants it packed. */
+export function isLighterDay(prefs: Pick<TripPreferences, "pace" | "activityBalance">, dayIndex: number, days: number): boolean {
+  return days >= 4 && prefs.pace !== "relaxed" && prefs.activityBalance !== "more_activities" && dayIndex % 3 === 2 && dayIndex < days - 1;
+}
+
+/** Walking radius for a day's sights (smaller when walking is difficult). */
+export function dayRadius(prefs: Pick<TripPreferences, "walking"> & Partial<Pick<TripPreferences, "mobility">>): number {
+  return prefs.mobility === "limited" ? 1_500 : RADIUS_M[prefs.walking];
+}
+
 export function buildDay(input: BuildDayInput): { day: PlannedDay; used: string[] } {
   const { prefs, pool, scores } = input;
   const locked = input.lockedStops ?? [];
   const lockedPlaceIds = new Set(locked.map((s) => s.placeId).filter(Boolean) as string[]);
-  let target: number = PER_DAY[prefs.pace];
-  if (prefs.activityBalance === "more_activities") target += 1;
-  if (prefs.activityBalance === "more_free_time") target -= 1;
+  let target = planTarget(prefs);
   if (input.isArrivalDay || input.isDepartureDay) target -= 1;
   target += input.targetDelta ?? 0;
   target = Math.max(0, Math.min(5, target));
@@ -312,7 +346,7 @@ export function buildDay(input: BuildDayInput): { day: PlannedDay; used: string[
     .filter((s) => s.lat != null && s.lng != null)
     .map((s) => ({ id: s.placeId ?? `locked-${s.title}`, name: s.title, kind: s.kind, tags: [], durationMin: s.durationMin, neighborhood: null, lat: s.lat!, lng: s.lng! }));
   const freePool = pool.filter((p) => !lockedPlaceIds.has(p.id));
-  const picked = pickDayCluster(freePool, scores, Math.max(target, seedPlaces.length), input.radiusM ?? RADIUS_M[prefs.walking], seedPlaces);
+  const picked = pickDayCluster(freePool, scores, Math.max(target, seedPlaces.length), input.radiusM ?? dayRadius(prefs), seedPlaces);
   const newPlaces = picked.filter((p) => !seedPlaces.some((s) => s.id === p.id));
 
   const attractionStops: PlannedStop[] = [
@@ -336,7 +370,7 @@ export function buildDay(input: BuildDayInput): { day: PlannedDay; used: string[
   const startTime = input.startAt ?? (input.isArrivalDay && prefs.departureTime ? toHHMM(Math.max(toMinutes(dayStartTime(prefs)), toMinutes("12:00"))) : dayStartTime(prefs));
   const legMinutes = (a: PlannedStop | undefined, b: PlannedStop | undefined) =>
     a?.lat != null && a?.lng != null && b?.lat != null && b?.lng != null
-      ? estimateLeg(a as LatLng, b as LatLng, chooseMode(prefs.transport, haversineMeters(a as LatLng, b as LatLng))).minutes
+      ? estimateLeg(a as LatLng, b as LatLng, chooseMode(travelPref(prefs), haversineMeters(a as LatLng, b as LatLng))).minutes
       : 0;
   const stops: PlannedStop[] = [];
   const n = ordered.length;
@@ -372,13 +406,14 @@ export function buildDay(input: BuildDayInput): { day: PlannedDay; used: string[
       stops.push({ kind: "break", mealType: null, title: last?.title ?? prefs.destinationName, lat: last?.lat ?? null, lng: last?.lng ?? null, durationMin: Math.min(gap, 240), locked: false });
       clock += Math.min(gap, 240);
     }
-    push(meal("dinner", last, 90));
-    if (prefs.interests.includes("nightlife")) push(meal("drinks", last, 75));
+    const family = prefs.children > 0 || prefs.companions === "family";
+    push(meal("dinner", last, family ? 75 : 90));
+    if (prefs.interests.includes("nightlife") && !family) push(meal("drinks", last, 75));
   }
   // Any other locked stops (e.g. a locked custom break) that weren't placed yet go at the end.
   for (const s of locked) if (!stops.includes(s)) stops.push(s);
 
-  const scheduled = scheduleDay(stops, startTime, prefs.transport);
+  const scheduled = scheduleDay(stops, startTime, travelPref(prefs));
   const hoods = Array.from(new Set(ordered.map((s) => (s.placeId ? placeById.get(s.placeId)?.neighborhood : null)).filter(Boolean))) as string[];
   const title = hoods.slice(0, 2).join(" · ") || ordered.slice(0, 2).map((s) => s.title).join(" · ") || input.placeName || prefs.destinationName;
 
@@ -400,10 +435,8 @@ export function enumerateDates(start: string, end: string, maxDays: number): str
 }
 
 function dayTargets(prefs: TripPreferences, n: number, flags: { arrival: boolean; departure: boolean }): number[] {
-  let base: number = PER_DAY[prefs.pace];
-  if (prefs.activityBalance === "more_activities") base += 1;
-  if (prefs.activityBalance === "more_free_time") base -= 1;
-  return Array.from({ length: n }, (_, i) => Math.max(1, base - ((flags.arrival && i === 0) || (flags.departure && i === n - 1 && n > 1) ? 1 : 0)));
+  const base = planTarget(prefs);
+  return Array.from({ length: n }, (_, i) => Math.max(1, base - ((flags.arrival && i === 0) || (flags.departure && i === n - 1 && n > 1) ? 1 : 0) - (isLighterDay(prefs, i, n) ? 1 : 0)));
 }
 
 /** When the traveller is free on arrival day (minutes after midnight) — computed by the logistics module. */
@@ -434,11 +467,12 @@ export function buildItinerary(prefs: TripPreferences, places: CandidatePlace[],
       // The day's own geographic group first; fall back to anything unused if the group is short.
       // A one-day trip picks its own compact cluster around the best sight (no walking across town).
       pool: dates.length === 1 ? remaining : group.length ? group : remaining,
-      ...(dates.length === 1 ? { radiusM: Math.min(2500, RADIUS_M[prefs.walking]) } : {}),
+      ...(dates.length === 1 ? { radiusM: Math.min(2500, dayRadius(prefs)) } : {}),
       scores,
       start,
       isArrivalDay: arrival && i === 0,
       isDepartureDay: departure && i === dates.length - 1,
+      ...(isLighterDay(prefs, i, dates.length) ? { targetDelta: -1 } : {}),
       ...(i === 0 ? arrivalAdjust(timing.arrivalReady) : {}),
     });
     remaining = remaining.filter((p) => !used.includes(p.id));
@@ -518,7 +552,7 @@ export function buildPlan({ prefs, slots, dates, places, locked = {}, timing = {
         targetDelta: arriveAt >= 17 * 60 ? -9 : arriveAt >= 14 * 60 ? -2 : -1, placeName: seg.name,
       });
       take(seg.slug, afternoon.used);
-      const stops = scheduleDay([...morning, ...afternoon.day.stops], dayStartTime(prefs), prefs.transport);
+      const stops = scheduleDay([...morning, ...afternoon.day.stops], dayStartTime(prefs), travelPref(prefs));
       return { dayIndex: i, date, title: `${from.name} → ${seg.name}`, startTime: dayStartTime(prefs), stops, destinationId: seg.destinationId, kind: "travel" as const };
     }
 
@@ -539,8 +573,8 @@ export function buildPlan({ prefs, slots, dates, places, locked = {}, timing = {
         intercityStop(seg, from, seg.leg, "back"),
         mealStop("dinner", { title: from.name, lat: from.lat, lng: from.lng } as PlannedStop, 90),
       ];
-      if (prefs.interests.includes("nightlife")) stops.push(mealStop("drinks", { title: from.name, lat: from.lat, lng: from.lng } as PlannedStop, 75));
-      return { dayIndex: i, date, title: seg.name, startTime: dayStartTime(prefs), stops: scheduleDay(stops, dayStartTime(prefs), prefs.transport), destinationId: seg.destinationId, kind: "day_trip" as const };
+      if (prefs.interests.includes("nightlife") && !(prefs.children > 0 || prefs.companions === "family")) stops.push(mealStop("drinks", { title: from.name, lat: from.lat, lng: from.lng } as PlannedStop, 75));
+      return { dayIndex: i, date, title: seg.name, startTime: dayStartTime(prefs), stops: scheduleDay(stops, dayStartTime(prefs), travelPref(prefs)), destinationId: seg.destinationId, kind: "day_trip" as const };
     }
 
     const group = nextGroup(seg.slug).filter((p) => pool.includes(p));
@@ -550,6 +584,7 @@ export function buildPlan({ prefs, slots, dates, places, locked = {}, timing = {
       isArrivalDay: isFirst && slots.length > 1 && Boolean(prefs.departureTime),
       isDepartureDay: isLast && Boolean(prefs.returnTime),
       placeName: seg.name,
+      ...(isLighterDay(prefs, i, slots.length) && !isFirst && !isLast ? { targetDelta: -1 } : {}),
       ...(isFirst ? arrivalAdjust(timing.arrivalReady) : {}),
     });
     take(seg.slug, used);

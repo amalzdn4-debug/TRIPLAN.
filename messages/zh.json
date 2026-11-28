@@ -673,7 +673,9 @@
     "admissionHints": {
       "any": "按你的兴趣安排博物馆、导览和门票",
       "prefer_free": "优先安排已知免费的地点；付费地点仅在特别值得时安排"
-    }
+    },
+    "mobility": "我们团里有人行走不便",
+    "mobilityHint": "景点更少、距离更近，超过短距离步行即乘坐公共交通。无障碍通道未经核实，请向各地点确认。"
   },
   "trips": {
     "title": "我的旅行",
@@ -839,7 +841,22 @@
     "openInMapsPart": "在 Google 地图中打开（{n}/{total}）",
     "oneDay": "1 天",
     "suggestNearbyOn": "推荐附近城市",
-    "hoursAdmissionOfficial": "开放时间与门票 · 官方网站"
+    "hoursAdmissionOfficial": "开放时间与门票 · 官方网站",
+    "why": {
+      "title": "为什么这样安排",
+      "arrival": "抵达日：到达城市、空出时间后再开始参观。",
+      "departure": "出发日：安排较少，确保按时赶上火车或航班。",
+      "travel": "前往 {place} 的旅行日：先安排行程。",
+      "dayTrip": "前往 {place} 的一日游，晚上返回住处。",
+      "area": "景点集中在 {areas} 一带，减少路上时间。",
+      "areaKm": "景点集中在 {areas} 一带：全天步行约 {km} 公里。",
+      "km": "全天步行约 {km} 公里。",
+      "interests": "根据你的兴趣挑选：{list}。",
+      "lighter": "连续两天满档后安排轻松的一天，留出休息时间。",
+      "family": "优先适合家庭的地方，安排休息，晚上早点结束。",
+      "free": "{n, plural, other {# 个景点免费参观}}（根据已核实的信息）。",
+      "mobility": "景点更少、距离更近，较远路程乘坐公共交通。"
+    }
   },
   "map": {
     "label": "行程地图",
@@ -1901,5 +1918,78 @@
     "booking": "需预约",
     "officialPrices": "价格（官方）",
     "checked": "核实于 {month}"
+  },
+  "budget": {
+    "title": "预算",
+    "total": "你的预算",
+    "perDay": "每天",
+    "perPerson": "每人",
+    "spentOf": "已花费 {spent}，共 {total}",
+    "left": "剩余 {amount}",
+    "over": "超出预算 {amount}",
+    "noBudget": "尚未设置预算。添加预算即可查看每天和每人的金额。",
+    "setLabel": "总预算（{currency}）",
+    "set": "设置预算",
+    "update": "更新",
+    "byCategory": "各类别花费",
+    "share": "目前每人应分摊：{amount}（{n} 人）",
+    "settle": "谁欠谁",
+    "owes": "{from} 欠 {to} {amount}",
+    "expenses": "{n, plural, other {# 笔花费}}",
+    "paidByName": "由 {name} 支付",
+    "remove": "删除这笔花费",
+    "add": "添加一笔花费",
+    "amount": "金额（{currency}）",
+    "category": "类别",
+    "dayLabel": "日期",
+    "noDay": "整个行程",
+    "day": "第 {n} 天",
+    "note": "备注（可选）",
+    "paidBy": "付款人",
+    "notSaid": "未注明",
+    "save": "保存",
+    "people": "同行人员（{n}）",
+    "peopleHint": "添加同行人员，即可查看谁付了什么、谁欠谁。花费平均分摊。",
+    "personName": "姓名",
+    "addPerson": "添加",
+    "honest": "只显示你输入的金额（{currency}）。TriPlan 不获取也不估算价格，也不换算货币。",
+    "categories": {
+      "accommodation": "住宿",
+      "food": "餐饮",
+      "activities": "活动和门票",
+      "transport": "交通",
+      "shopping": "购物",
+      "other": "其他"
+    },
+    "errors": {
+      "amount": "请输入大于 0 的金额。",
+      "budget": "请输入大于 0 的预算。",
+      "name": "请输入姓名。",
+      "generic": "无法保存，请重试。"
+    }
+  },
+  "export": {
+    "title": "带上你的行程",
+    "pdf": "可打印行程 / PDF",
+    "pdfHint": "整个行程在一页上。使用浏览器的“打印”，选择“存储为 PDF”。",
+    "kml": "地图文件（KML）",
+    "kmlHint": "导入 Google 我的地图，或在支持 KML 的地图应用中打开（如 Organic Maps，也可离线使用）。",
+    "ics": "日历：每个站点",
+    "icsDays": "每天一个日程",
+    "icsHint": "适用于 Google 日历、Apple 日历或 Outlook 的 .ics 文件。时间为行程估计。",
+    "printTitle": "可打印行程",
+    "back": "返回行程",
+    "printNow": "打印或存储为 PDF",
+    "printHelp": "提示：在打印窗口中选择“存储为 PDF”即可保存副本。iPhone：分享 → 打印，然后在预览上双指张开即可存为 PDF。",
+    "travellers": "{n, plural, other {# 位旅行者}}",
+    "stay": "住宿",
+    "modes": {
+      "walking": "步行",
+      "transit": "公共交通",
+      "driving": "驾车",
+      "cycling": "骑行"
+    },
+    "estimate": "估计",
+    "footer": "时间和路程时间均为估计。出发前请在官方网站核实开放时间、价格和交通时刻表。由 TriPlan 制作。"
   }
 }

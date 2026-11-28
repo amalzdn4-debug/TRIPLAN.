@@ -54,6 +54,7 @@ export function DetailedTripWizard({ destinations, defaults, aiEnabled }: { dest
     returnTime: "",
     oneDay: false,
     suggestNearby: false,
+    mobility: false,
     admissionPreference: "any" as "any" | "prefer_free",
     arrivalMode: "plane" as "plane" | "train" | "bus" | "car" | "other",
     arrivalPlace: "",
@@ -395,6 +396,10 @@ export function DetailedTripWizard({ destinations, defaults, aiEnabled }: { dest
               <ChoiceCards legend={t("dayLength")} name="dayLength_ui" options={["full", "flexible"] as const} value={v.dayLength} onChange={(x) => update("dayLength", x)} labelFor={(o) => t(`dayLengthOptions.${o}`)} />
               <ChoiceCards legend={t("activityBalance")} name="activityBalance_ui" options={["more_activities", "balanced", "more_free_time"] as const} value={v.activityBalance} onChange={(x) => update("activityBalance", x)} labelFor={(o) => t(`balanceOptions.${o}`)} />
               <ChoiceCards legend={t("walking")} name="walking_ui" options={["low", "medium", "high"] as const} value={v.walking} onChange={(x) => update("walking", x)} labelFor={(o) => t(`walkingOptions.${o}`)} />
+              <label className="checkbox checkbox--card">
+                <input type="checkbox" checked={v.mobility} onChange={(e) => update("mobility", e.target.checked)} />
+                <span><strong>{t("mobility")}</strong><br /><span className="small muted">{t("mobilityHint")}</span></span>
+              </label>
               <ChoiceCards legend={t("transport")} name="transport_ui" options={TRANSPORT_PREFS} value={v.transport} onChange={(x) => update("transport", x)} labelFor={(o) => t(`transportOptions.${o}`)} />
             </>
           )}

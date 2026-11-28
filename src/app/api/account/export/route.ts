@@ -18,6 +18,8 @@ export async function GET() {
   const [preferences] = await db.select().from(schema.userPreferences).where(eq(schema.userPreferences.userId, id));
   const trips = await db.select().from(schema.trips).where(eq(schema.trips.userId, id));
   const stops = await db.select().from(schema.itineraryStops).innerJoin(schema.trips, eq(schema.trips.id, schema.itineraryStops.tripId)).where(eq(schema.trips.userId, id));
+  const expenses = await db.select().from(schema.tripExpenses).innerJoin(schema.trips, eq(schema.trips.id, schema.tripExpenses.tripId)).where(eq(schema.trips.userId, id));
+  const participants = await db.select().from(schema.tripParticipants).innerJoin(schema.trips, eq(schema.trips.id, schema.tripParticipants.tripId)).where(eq(schema.trips.userId, id));
   const posts = await db.select().from(schema.communityPosts).where(eq(schema.communityPosts.userId, id));
   const comments = await db.select().from(schema.postComments).where(eq(schema.postComments.userId, id));
   const photos = await db
@@ -29,7 +31,7 @@ export async function GET() {
   const payments = await db.select().from(schema.payments).where(eq(schema.payments.userId, id));
   const subscriptions = await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.userId, id));
   const body = JSON.stringify(
-    { exportedAt: new Date().toISOString(), account, profile, preferences, trips, itineraryStops: stops.map((s) => s.itinerary_stops), posts, comments, photos, reviews, saved, payments, subscriptions },
+    { exportedAt: new Date().toISOString(), account, profile, preferences, trips, itineraryStops: stops.map((s) => s.itinerary_stops), tripExpenses: expenses.map((e) => e.trip_expenses), tripParticipants: participants.map((p) => p.trip_participants), posts, comments, photos, reviews, saved, payments, subscriptions },
     null,
     2,
   );

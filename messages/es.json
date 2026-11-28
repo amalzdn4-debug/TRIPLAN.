@@ -673,7 +673,9 @@
     "admissionHints": {
       "any": "Museos, visitas y entradas según tus intereses",
       "prefer_free": "Primero los lugares gratuitos cuando sabemos que lo son; los de pago solo si destacan"
-    }
+    },
+    "mobility": "A alguien del grupo le cuesta caminar",
+    "mobilityHint": "Menos lugares, más cercanos, y transporte público para todo lo que supere un paseo corto. La accesibilidad sin escalones no está verificada: consúltala con cada lugar."
   },
   "trips": {
     "title": "Mis viajes",
@@ -839,7 +841,22 @@
     "openInMapsPart": "Abrir en Google Maps ({n}/{total})",
     "oneDay": "1 día",
     "suggestNearbyOn": "Sugerir ciudades cercanas",
-    "hoursAdmissionOfficial": "Horario y entrada · web oficial"
+    "hoursAdmissionOfficial": "Horario y entrada · web oficial",
+    "why": {
+      "title": "Por qué este plan",
+      "arrival": "Día de llegada: las visitas empiezan cuando ya estás en la ciudad y libre.",
+      "departure": "Día de salida: más ligero, para llegar a tiempo a tu tren o vuelo.",
+      "travel": "Día de viaje a {place}: primero el trayecto.",
+      "dayTrip": "Excursión de un día a {place}, con vuelta al alojamiento por la noche.",
+      "area": "Lugares agrupados en torno a {areas} para desplazamientos cortos.",
+      "areaKm": "Lugares agrupados en torno a {areas}: unos {km} km a pie en total.",
+      "km": "Unos {km} km a pie en total.",
+      "interests": "Elegidos por tus intereses: {list}.",
+      "lighter": "Un día más ligero después de dos días completos, con tiempo para descansar.",
+      "family": "Primero los lugares para familias, con pausas y una noche que termina antes.",
+      "free": "{n, plural, one {# lugar tiene entrada gratuita} other {# lugares tienen entrada gratuita}} (según información verificada).",
+      "mobility": "Menos lugares, más cercanos, y transporte público para las distancias largas."
+    }
   },
   "map": {
     "label": "Mapa del itinerario",
@@ -1901,5 +1918,78 @@
     "booking": "Reserva obligatoria",
     "officialPrices": "precios (oficial)",
     "checked": "comprobado {month}"
+  },
+  "budget": {
+    "title": "Presupuesto",
+    "total": "Tu presupuesto",
+    "perDay": "Por día",
+    "perPerson": "Por persona",
+    "spentOf": "Gastado {spent} de {total}",
+    "left": "Quedan {amount}",
+    "over": "{amount} por encima del presupuesto",
+    "noBudget": "Aún no hay presupuesto. Añádelo para verlo por día y por persona.",
+    "setLabel": "Presupuesto total ({currency})",
+    "set": "Fijar presupuesto",
+    "update": "Actualizar",
+    "byCategory": "Gasto por categoría",
+    "share": "Lo que le toca a cada uno hasta ahora: {amount} ({n} personas)",
+    "settle": "Quién debe a quién",
+    "owes": "{from} debe {amount} a {to}",
+    "expenses": "{n, plural, one {# gasto} other {# gastos}}",
+    "paidByName": "pagado por {name}",
+    "remove": "Eliminar este gasto",
+    "add": "Añadir un gasto",
+    "amount": "Importe ({currency})",
+    "category": "Categoría",
+    "dayLabel": "Día",
+    "noDay": "Todo el viaje",
+    "day": "Día {n}",
+    "note": "Nota (opcional)",
+    "paidBy": "Pagado por",
+    "notSaid": "Sin indicar",
+    "save": "Guardar gasto",
+    "people": "Personas ({n})",
+    "peopleHint": "Añade quién viaja para ver quién pagó qué y quién debe a quién. Los gastos se reparten a partes iguales.",
+    "personName": "Nombre",
+    "addPerson": "Añadir",
+    "honest": "Solo los importes que introduces, en {currency}. TriPlan no busca ni estima precios y no convierte divisas.",
+    "categories": {
+      "accommodation": "Alojamiento",
+      "food": "Comida y bebida",
+      "activities": "Actividades y entradas",
+      "transport": "Transporte",
+      "shopping": "Compras",
+      "other": "Otros"
+    },
+    "errors": {
+      "amount": "Introduce un importe mayor que 0.",
+      "budget": "Introduce un presupuesto mayor que 0.",
+      "name": "Introduce un nombre.",
+      "generic": "No se ha podido guardar. Inténtalo de nuevo."
+    }
+  },
+  "export": {
+    "title": "Llévate el plan",
+    "pdf": "Plan imprimible / PDF",
+    "pdfHint": "Todo el viaje en una página. Usa Imprimir del navegador y elige «Guardar como PDF».",
+    "kml": "Archivo de mapa (KML)",
+    "kmlHint": "Impórtalo en Google My Maps o ábrelo en una app de mapas que lea KML (p. ej. Organic Maps, que también funciona sin conexión).",
+    "ics": "Calendario: cada parada",
+    "icsDays": "Un evento por día",
+    "icsHint": "Un archivo .ics para Google Calendar, Calendario de Apple u Outlook. Las horas son estimaciones del plan.",
+    "printTitle": "Plan imprimible",
+    "back": "Volver al viaje",
+    "printNow": "Imprimir o guardar como PDF",
+    "printHelp": "Consejo: en la ventana de impresión elige «Guardar como PDF» para conservar una copia. En iPhone: Compartir → Imprimir y luego amplía la vista previa con dos dedos para guardarla como PDF.",
+    "travellers": "{n, plural, one {# viajero} other {# viajeros}}",
+    "stay": "Alojamiento",
+    "modes": {
+      "walking": "a pie",
+      "transit": "transporte público",
+      "driving": "en coche",
+      "cycling": "en bici"
+    },
+    "estimate": "estimación",
+    "footer": "Las horas y los tiempos de trayecto son estimaciones. Antes de ir, comprueba horarios, precios y horarios de transporte en las webs oficiales. Hecho con TriPlan."
   }
 }

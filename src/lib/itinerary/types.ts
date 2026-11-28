@@ -38,6 +38,8 @@ export interface TripPreferences {
   dayLength: "full" | "flexible";
   activityBalance: "more_activities" | "balanced" | "more_free_time";
   walking: "low" | "medium" | "high";
+  /** "limited": walking is difficult — fewer, closer sights and public transport for longer legs. */
+  mobility?: "none" | "limited";
   accommodation: {
     status: "booked" | "recommend" | "compare";
     name?: string | null;
@@ -203,4 +205,9 @@ export interface PlannedDay {
   /** Which destination the day is spent in (multi-city trips). */
   destinationId?: string | null;
   kind?: "normal" | "travel" | "day_trip";
+}
+
+/** The travel choice used for legs: the traveller's transport, or step-free when walking is difficult. */
+export function travelPref(prefs: Pick<TripPreferences, "transport"> & Partial<Pick<TripPreferences, "mobility">>): TransportPreference | "step_free" {
+  return prefs.mobility === "limited" && prefs.transport !== "driving" ? "step_free" : prefs.transport;
 }

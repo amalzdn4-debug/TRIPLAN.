@@ -5,6 +5,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { formatDistance, formatDuration, formatTime } from "@/lib/format";
 import type { LogisticsRole } from "@/lib/itinerary/types";
 import type { StopView } from "@/lib/trips";
+import { logisticsLabel } from "@/lib/itinerary/labels";
 
 export const ROLE_ICON: Record<LogisticsRole, IconName> = {
   day_start: "home",
@@ -27,38 +28,7 @@ const END_ICON = { plane: "plane", train: "train", bus: "bus", car: "car", other
 export function useLogisticsLabel() {
   const t = useTranslations("logistics");
   const locale = useLocale();
-  return (s: StopView, dayStops: StopView[], timeFormat: "auto" | "12h" | "24h" = "auto"): string => {
-    const l = s.logistics!;
-    const place = l.booked && s.title ? s.title : t("yourStay");
-    const idx = dayStops.indexOf(s);
-    switch (l.role) {
-      case "day_start":
-        return t("leave", { place });
-      case "day_end":
-        return t("backAt", { place });
-      case "check_in": {
-        // Bags left at the accommodation earlier the same day are collected at check-in.
-        const droppedHere = dayStops.slice(0, idx).some((x) => x.logistics?.role === "luggage_drop" && x.kind === "accommodation" && x.lat != null && x.lat === s.lat);
-        return droppedHere ? t("collectAndCheckIn", { place }) : t("checkIn", { place });
-      }
-      case "check_out":
-        return t("checkOut", { place });
-      case "luggage_drop":
-        return t("dropBags");
-      case "luggage_pickup":
-        return t("collectBags");
-      case "arrival":
-      case "station_arrival":
-      case "arrival_point":
-        return t("arriveAt", { place: s.title || t("yourStay") });
-      case "departure_point":
-        return l.fixedLeg?.label ? t("takeFrom", { service: l.fixedLeg.label, place: s.title }) : t("headTo", { place: s.title });
-      case "departure":
-        return l.deadline ? t("beAtBy", { place: s.title, time: formatTime(l.deadline, locale, timeFormat) }) : t("arriveAt", { place: s.title });
-      default:
-        return s.title;
-    }
-  };
+  return (s: StopView, dayStops: StopView[], timeFormat: "auto" | "12h" | "24h" = "auto"): string => logisticsLabel(s, dayStops, t as never, locale, timeFormat);
 }
 
 /** The explanation and links under a logistics stop. Nothing here is a booking or a live timetable. */

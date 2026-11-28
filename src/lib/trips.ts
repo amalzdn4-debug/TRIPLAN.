@@ -16,6 +16,8 @@ import { legsToCheck } from "@/lib/itinerary/live-legs";
 import { applyLogistics, applyLogisticsAt, arrivalReadyMinutes, insertionIndex, pinLogistics, staysFor, type LogisticsContext, type Station } from "@/lib/itinerary/logistics";
 import type { BookedStay, CandidatePlace, IntercityDetails, PlannedDay, PlannedStop, StopDetails, TravelEnd, TripPreferences } from "@/lib/itinerary/types";
 import { FREE_TRIPS_INCLUDED } from "@/config/site";
+import { travelPref } from "@/lib/itinerary/types";
+import { explainDay, type DayReason, type ExplainPlace } from "@/lib/itinerary/explain";
 
 export class NeedsPaymentError extends Error {
   /** "period_limit" = a subscription's trips for this billing month are used up. */
@@ -75,6 +77,8 @@ export interface DayView {
   destinationId: string | null;
   kind: "normal" | "travel" | "day_trip";
   stops: StopView[];
+  /** "Why this plan": reasons derived from the stops and the traveller's answers. */
+  why: DayReason[];
 }
 
 export interface TripView {
@@ -175,14 +179,16 @@ export async function getTrip(tripId: string, userId: string): Promise<TripView 
   // Official websites and "needs a ticket" hints come from the places themselves, so older trips get them too.
   const placeIds = [...new Set(stops.map((s) => s.placeId).filter(Boolean) as string[])];
   const placeInfo = new Map<string, { url: string | null; ticketed: boolean; admission: Admission | null }>();
+  const explainInfo = new Map<string, ExplainPlace>();
   if (placeIds.length) {
     const rows = await db
-      .select({ id: schema.places.id, url: schema.places.websiteUrl, tags: schema.places.tags, details: schema.places.details })
+      .select({ id: schema.places.id, url: schema.places.websiteUrl, tags: schema.places.tags, details: schema.places.details, neighborhood: schema.places.neighborhood })
       .from(schema.places)
       .where(inArray(schema.places.id, placeIds));
     for (const r of rows) {
       const admission = admissionOf(r.details);
       placeInfo.set(r.id, { url: r.url && /^https:\/\//.test(r.url) ? r.url : null, ticketed: Boolean(admission && admission.type !== "free"), admission });
+      explainInfo.set(r.id, { tags: r.tags ?? [], neighborhood: r.neighborhood, free: admission?.type === "free" });
     }
   }
   const view = (s: (typeof stops)[number]): StopView => {
@@ -219,6 +225,15 @@ export async function getTrip(tripId: string, userId: string): Promise<TripView 
       destinationId: d.destinationId ?? t.destinationId,
       kind: d.kind,
       stops: stops.filter((s) => s.dayId === d.id).map(view),
+      why: [] as DayReason[],
+    })).map((d, _i, all) => ({
+      ...d,
+      why: explainDay(
+        { dayIndex: d.dayIndex, kind: d.kind, stops: d.stops.map((s) => ({ kind: s.kind, placeId: s.placeId, travelMode: s.travelMode, travelMeters: s.travelMeters, role: s.logistics?.role ?? null, intercityTo: s.intercity?.to ?? null })) },
+        explainInfo,
+        t.preferences as unknown as TripPreferences,
+        all.length,
+      ),
     })),
   };
 }
@@ -475,7 +490,7 @@ async function logisticsFor(prefs: TripPreferences, baseId: string | null): Prom
  * on request and never saved (Google's terms don't allow storing them).
  */
 async function finishDays(days: PlannedDay[], ctx: LogisticsContext, prefs: TripPreferences): Promise<PlannedDay[]> {
-  return applyLogistics(days, ctx).map((d) => ({ ...d, stops: scheduleDay(d.stops, d.startTime, prefs.transport) }));
+  return applyLogistics(days, ctx).map((d) => ({ ...d, stops: scheduleDay(d.stops, d.startTime, travelPref(prefs)) }));
 }
 
 async function generateDays(prefs: TripPreferences, destinationId: string | null, locale: string, locked: Record<number, PlannedStop[]> = {}): Promise<{ days: PlannedDay[]; source: "ai" | "rules" }> {
@@ -612,7 +627,7 @@ async function dayDestination(dayId: string, tripId: string, fallback: string | 
 /** Recomputes times & legs for a day after any edit, then writes positions/times back. */
 async function rescheduleAndSave(tripId: string, dayId: string, prefs: TripPreferences, ordered: PlannedStop[], startTime: string) {
   const cleared = ordered.map((s) => ({ ...s, travelSource: null, travelMinutes: null, travelMeters: null, travelMode: null }));
-  const scheduled = scheduleDay(cleared, startTime, prefs.transport);
+  const scheduled = scheduleDay(cleared, startTime, travelPref(prefs));
   const db = await getDb();
   await db.transaction(async (tx) => {
     const keepIds = scheduled.map((s) => s.id).filter(Boolean) as string[];
@@ -779,7 +794,7 @@ export async function regenerateDay(userId: string, tripId: string, dayId: strin
   const at = shell.findIndex((d) => d.dayIndex === day.dayIndex);
   shell[at] = { ...planned, destinationId: day.destinationId, kind: day.kind };
   planned = applyLogisticsAt(shell, at, ctx);
-  const refined = scheduleDay(planned.stops, planned.startTime || dayStartTime(prefs), prefs.transport);
+  const refined = scheduleDay(planned.stops, planned.startTime || dayStartTime(prefs), travelPref(prefs));
   await db.transaction(async (tx) => {
     await tx
       .delete(schema.itineraryStops)

@@ -26,6 +26,7 @@ export function FastTripForm({ destinations, defaults, aiEnabled }: { destinatio
     oneDay: false,
     suggestNearby: false,
     admissionPreference: "any" as "any" | "prefer_free",
+    mobility: false,
     adults: 2,
     children: 0,
     budgetTotal: "",
@@ -100,6 +101,10 @@ export function FastTripForm({ destinations, defaults, aiEnabled }: { destinatio
       <ChipGroup legend={t("interests")} name="interests" options={INTERESTS} value={v.interests} onChange={(x) => update("interests", x)} labelFor={(o) => t(`interestOptions.${o}`)} />
       <ChoiceCards legend={t("admissionPreference")} name="admissionPreference" options={["any", "prefer_free"] as const} value={v.admissionPreference} onChange={(x) => update("admissionPreference", x)} labelFor={(o) => t(`admissionOptions.${o}`)} hintFor={(o) => t(`admissionHints.${o}`)} />
       <ChoiceCards legend={t("transport")} name="transport" options={TRANSPORT_PREFS} value={v.transport} onChange={(x) => update("transport", x)} labelFor={(o) => t(`transportOptions.${o}`)} />
+      <label className="checkbox checkbox--card">
+        <input type="checkbox" name="mobility" checked={v.mobility} onChange={(e) => update("mobility", e.target.checked)} />
+        <span><strong>{t("mobility")}</strong><br /><span className="small muted">{t("mobilityHint")}</span></span>
+      </label>
       {!v.oneDay ? (
         <label className="checkbox checkbox--card">
           <input type="checkbox" name="suggestNearby" checked={v.suggestNearby} onChange={(e) => update("suggestNearby", e.target.checked)} />

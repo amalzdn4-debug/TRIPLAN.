@@ -637,3 +637,19 @@ export const apiUsage = pgTable(
   },
   (t) => [primaryKey({ columns: [t.service, t.month] })],
 );
+
+/** Real costs entered by the traveller (budget tracker). Amounts in the trip's currency. */
+export const tripExpenses = pgTable(
+  "trip_expenses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tripId: uuid("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    category: text("category", { enum: ["accommodation", "food", "activities", "transport", "shopping", "other"] }).notNull(),
+    dayIndex: integer("day_index"),
+    note: text("note").notNull().default(""),
+    paidBy: uuid("paid_by").references(() => tripParticipants.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("trip_expenses_trip_idx").on(t.tripId, t.createdAt)],
+);

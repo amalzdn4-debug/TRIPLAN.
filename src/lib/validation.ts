@@ -68,6 +68,8 @@ const base = {
   foodPrefs: checkboxList(FOOD_PREFS),
   transport: z.enum(TRANSPORT_PREFS).default("public"),
   admissionPreference: z.enum(["any", "prefer_free"]).default("any"),
+  // Checkbox "Walking is difficult for someone in our group".
+  mobility: z.preprocess((v) => (v === "on" || v === "true" || v === "limited" ? "limited" : "none"), z.enum(["none", "limited"])),
   /** "Suggest nearby cities and destinations" — off unless the traveller ticks it. */
   suggestNearby: z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean()).default(false),
 };

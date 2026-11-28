@@ -18,6 +18,7 @@ import { scheduleDay, toHHMM, toMinutes } from "./engine";
 import type { BookedStay, LogisticsRole, PlannedDay, PlannedStop, StopDetails, TransferOptionView, TravelEnd, TripPreferences } from "./types";
 
 import { DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT } from "./logistics-defaults";
+import { travelPref } from "./types";
 export { DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT };
 /** Time from landing / pulling in to being outside with your bags. */
 export const EXIT_BUFFER_MIN: Record<TravelEnd["mode"], number> = { plane: 30, train: 10, bus: 10, car: 0, other: 0 };
@@ -90,7 +91,7 @@ const typical = (o: AirportTransferOption) => Math.round((o.minutes[0] + o.minut
 const transferViews = (a: AirportInfo | null): TransferOptionView[] | null =>
   a ? a.options.map((o) => ({ mode: o.mode, service: o.service, to: o.to.name, minutes: o.minutes, url: o.url })) : null;
 
-function legMinutes(a: LatLng, b: LatLng, transport: TripPreferences["transport"]): number {
+function legMinutes(a: LatLng, b: LatLng, transport: TripPreferences["transport"] | "step_free"): number {
   return estimateLeg(a, b, chooseMode(transport, haversineMeters(a, b))).minutes;
 }
 
@@ -105,7 +106,7 @@ export function arrivalReadyMinutes(prefs: TripPreferences, stay: StayPoint | nu
   if (!r || !hasCoords(r.end)) return at + (r ? EXIT_BUFFER_MIN[r.end.mode] : 0);
   const target = hasCoords(stay) ? stay : cityCentre;
   const t = pickTransfer(r.airport, stay);
-  const toPoint = t ? typical(t) + legMinutes(t.to, target, prefs.transport) : estimateLeg(r.end as LatLng, target, "transit").minutes;
+  const toPoint = t ? typical(t) + legMinutes(t.to, target, travelPref(prefs)) : estimateLeg(r.end as LatLng, target, "transit").minutes;
   return at + EXIT_BUFFER_MIN[r.end.mode] + toPoint;
 }
 
@@ -117,7 +118,7 @@ export function departureLeaveByMinutes(prefs: TripPreferences, stay: StayPoint 
   if (!r || !hasCoords(r.end)) return at - (r ? DEPARTURE_BUFFER_MIN[r.end.mode] : 0);
   const from = hasCoords(stay) ? stay : cityCentre;
   const t = pickTransfer(r.airport, stay);
-  const fromPoint = t ? typical(t) + legMinutes(from, t.to, prefs.transport) : estimateLeg(from, r.end as LatLng, "transit").minutes;
+  const fromPoint = t ? typical(t) + legMinutes(from, t.to, travelPref(prefs)) : estimateLeg(from, r.end as LatLng, "transit").minutes;
   return at - DEPARTURE_BUFFER_MIN[r.end.mode] - fromPoint;
 }
 
@@ -136,7 +137,7 @@ const isRemovable = (s: PlannedStop) => !isRole(s) && !s.locked && !s.details?.i
 
 /** Inserts check-in (and bag collection) at the first point of the day at or after check-in time. */
 function insertCheckIn(stops: PlannedStop[], startTime: string, prefs: TripPreferences, checkIn: PlannedStop[], afterIndex: number): PlannedStop[] {
-  const scheduled = scheduleDay(stops, startTime, prefs.transport);
+  const scheduled = scheduleDay(stops, startTime, travelPref(prefs));
   const ci = toMinutes(prefs.checkInTime || DEFAULT_CHECK_IN);
   let k = scheduled.findIndex((s, i) => i > afterIndex && (toMinutes(s.startTime!) >= ci - 20 || s.mealType === "dinner" || s.mealType === "drinks" || s.details?.role === "day_end"));
   if (k < 0) k = stops.length;
@@ -278,7 +279,7 @@ export function applyDayLogistics(day: PlannedDay, i: number, days: PlannedDay[]
     } else if (arrivalAt) {
       // Bags: straight to check-in when it's (nearly) time; otherwise store them and sightsee first.
       const firstStops = [...head];
-      const scheduledHead = scheduleDay([...head, stayStop("check_in", stay, 0)], startTime, prefs.transport);
+      const scheduledHead = scheduleDay([...head, stayStop("check_in", stay, 0)], startTime, travelPref(prefs));
       const atStay = toMinutes(scheduledHead[scheduledHead.length - 1].startTime!);
       const ci = toMinutes(prefs.checkInTime || DEFAULT_CHECK_IN);
       if (ci - atStay >= MIN_LUGGAGE_WINDOW && sights > 0) {
@@ -307,7 +308,7 @@ export function applyDayLogistics(day: PlannedDay, i: number, days: PlannedDay[]
     startTime = checkOutStart(startTime, prefs);
     const arrIdx = out.findIndex((s) => s.details?.role === "station_arrival");
     const afterJourney = arrIdx >= 0 ? arrIdx : out.findIndex((s) => s.details?.intercity);
-    const scheduled = scheduleDay(out, startTime, prefs.transport);
+    const scheduled = scheduleDay(out, startTime, travelPref(prefs));
     const freeAt = toMinutes(scheduled[afterJourney]?.startTime ?? startTime) + (scheduled[afterJourney]?.durationMin ?? 0);
     const ci = toMinutes(prefs.checkInTime || DEFAULT_CHECK_IN);
     const sightsAfter = out.slice(afterJourney + 1).filter(isSight).length;
@@ -358,7 +359,7 @@ export function applyDayLogistics(day: PlannedDay, i: number, days: PlannedDay[]
     const fits = (list: PlannedStop[]) => {
       const d = deadlineOf();
       if (!d) return true;
-      const sch = scheduleDay(list, startTime, prefs.transport);
+      const sch = scheduleDay(list, startTime, travelPref(prefs));
       const last = sch[sch.length - 1];
       return toMinutes(last.startTime!) <= toMinutes(d);
     };
@@ -389,7 +390,7 @@ export function applyDayLogistics(day: PlannedDay, i: number, days: PlannedDay[]
     out = [...out, stayStop("day_end", stay, 0)];
   }
 
-  return { ...day, startTime, stops: scheduleDay(out, startTime, prefs.transport) };
+  return { ...day, startTime, stops: scheduleDay(out, startTime, travelPref(prefs)) };
 }
 
 /**

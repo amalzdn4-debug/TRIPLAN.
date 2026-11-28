@@ -256,3 +256,18 @@ No PostgreSQL installation is needed locally. To use the real Neon database loca
   finishes the destination later.
 - **Nearby suggestions** only include destinations that already have sights. Run "Import all remaining"
   so every destination can be suggested.
+
+## Round 8 notes (November 2026)
+
+- **Database:** migration `0009_trip_expenses.sql` adds one table (`trip_expenses`) for the budget
+  tracker. It runs automatically on deploy and changes no existing data. Make a Neon backup first.
+- **No new keys or services.**
+- **Planner:** uses who's travelling (families: max 3 sights a day, no late drinks), day length,
+  budget level (budget trips favour known-free places), a new "Walking is difficult" option (fewer,
+  closer sights; public transport beyond ~500 m) and a lighter day every third day on trips of 4+ days.
+- **Why this plan:** each day lists its reasons, computed from the day's stops and the answers only.
+- **Budget:** the traveller's own budget (per day / per person), the costs they enter, and who owes
+  whom. No prices are fetched or estimated; no currency conversion.
+- **Downloads (owner only):** `/[locale]/trips/[id]/print` (print / Save as PDF), and
+  `/api/trips/[id]/export?format=kml` (map) or `?format=ics` (calendar; `&detail=days` for one event
+  per day). "Download my data" now includes trip costs and people.

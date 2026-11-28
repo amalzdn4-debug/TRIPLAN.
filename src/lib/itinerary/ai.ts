@@ -3,6 +3,7 @@ import { z } from "zod";
 import { features } from "@/lib/env";
 import { scheduleDay, dayStartTime, enumerateDates } from "./engine";
 import type { CandidatePlace, PlannedDay, PlannedStop, TripPreferences } from "./types";
+import { travelPref } from "./types";
 
 /**
  * AI itinerary generation (Anthropic Claude). The model may ONLY schedule places from the
@@ -115,7 +116,7 @@ export async function generateWithAI(prefs: TripPreferences, places: CandidatePl
         }
       }
       const startTime = dayStartTime(prefs);
-      return { dayIndex: i, date, title: src.title || prefs.destinationName, startTime, stops: scheduleDay(stops, startTime, prefs.transport) };
+      return { dayIndex: i, date, title: src.title || prefs.destinationName, startTime, stops: scheduleDay(stops, startTime, travelPref(prefs)) };
     });
   } catch (err) {
     console.error("[ai] itinerary generation failed — falling back to rules engine", err);

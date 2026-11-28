@@ -673,7 +673,9 @@
     "admissionHints": {
       "any": "Museums, tours and tickets as they fit your interests",
       "prefer_free": "Free places first where we know they're free; paid ones only when they stand out"
-    }
+    },
+    "mobility": "Walking is difficult for someone in our group",
+    "mobilityHint": "Fewer, closer sights and public transport for anything beyond a short walk. Step-free access isn't verified — check with each place."
   },
   "trips": {
     "title": "My Trips",
@@ -839,7 +841,22 @@
     "openInMapsPart": "Open in Google Maps ({n}/{total})",
     "oneDay": "1 day",
     "suggestNearbyOn": "Suggest nearby cities",
-    "hoursAdmissionOfficial": "Opening hours & admission · official website"
+    "hoursAdmissionOfficial": "Opening hours & admission · official website",
+    "why": {
+      "title": "Why this plan",
+      "arrival": "Arrival day: sights start once you're in the city and free.",
+      "departure": "Departure day: lighter, so you reach your train or flight in time.",
+      "travel": "Travel day to {place}: the journey comes first.",
+      "dayTrip": "Day trip to {place}, back to your accommodation in the evening.",
+      "area": "Sights grouped around {areas} to keep travel short.",
+      "areaKm": "Sights grouped around {areas}: about {km} km on foot in total.",
+      "km": "About {km} km on foot in total.",
+      "interests": "Chosen for your interests: {list}.",
+      "lighter": "A lighter day after two full ones, with time to rest.",
+      "family": "Family-friendly places first, with breaks and an earlier evening.",
+      "free": "{n, plural, one {# sight is free to enter} other {# sights are free to enter}} (from verified information).",
+      "mobility": "Fewer, closer sights and public transport for longer distances."
+    }
   },
   "map": {
     "label": "Itinerary map",
@@ -1901,5 +1918,78 @@
     "booking": "Booking required",
     "officialPrices": "prices (official)",
     "checked": "checked {month}"
+  },
+  "budget": {
+    "title": "Budget",
+    "total": "Your budget",
+    "perDay": "Per day",
+    "perPerson": "Per person",
+    "spentOf": "Spent {spent} of {total}",
+    "left": "{amount} left",
+    "over": "{amount} over budget",
+    "noBudget": "No budget set yet. Add one to see it per day and per person.",
+    "setLabel": "Total budget ({currency})",
+    "set": "Set budget",
+    "update": "Update",
+    "byCategory": "Spent by category",
+    "share": "Each person's share so far: {amount} ({n} people)",
+    "settle": "Who owes whom",
+    "owes": "{from} owes {to} {amount}",
+    "expenses": "{n, plural, one {# cost} other {# costs}}",
+    "paidByName": "paid by {name}",
+    "remove": "Remove this cost",
+    "add": "Add a cost",
+    "amount": "Amount ({currency})",
+    "category": "Category",
+    "dayLabel": "Day",
+    "noDay": "Whole trip",
+    "day": "Day {n}",
+    "note": "Note (optional)",
+    "paidBy": "Paid by",
+    "notSaid": "Not specified",
+    "save": "Save cost",
+    "people": "People ({n})",
+    "peopleHint": "Add who's travelling to see who paid what and who owes whom. Costs are shared equally.",
+    "personName": "Name",
+    "addPerson": "Add",
+    "honest": "Only the numbers you enter, in {currency}. TriPlan doesn't fetch or guess prices and doesn't convert currencies.",
+    "categories": {
+      "accommodation": "Accommodation",
+      "food": "Food & drink",
+      "activities": "Activities & tickets",
+      "transport": "Transport",
+      "shopping": "Shopping",
+      "other": "Other"
+    },
+    "errors": {
+      "amount": "Enter an amount greater than 0.",
+      "budget": "Enter a budget greater than 0.",
+      "name": "Enter a name.",
+      "generic": "That couldn't be saved. Please try again."
+    }
+  },
+  "export": {
+    "title": "Take the plan with you",
+    "pdf": "Printable plan / PDF",
+    "pdfHint": "The whole trip on one page. Use your browser's Print and choose “Save as PDF”.",
+    "kml": "Map file (KML)",
+    "kmlHint": "Import into Google My Maps, or open in a map app that reads KML (e.g. Organic Maps, which also works offline).",
+    "ics": "Calendar: every stop",
+    "icsDays": "One event per day",
+    "icsHint": "A .ics file for Google Calendar, Apple Calendar or Outlook. Times are the plan's estimates.",
+    "printTitle": "Printable plan",
+    "back": "Back to the trip",
+    "printNow": "Print or save as PDF",
+    "printHelp": "Tip: in the print window choose “Save as PDF” to keep a copy. On iPhone: Share → Print, then pinch out on the preview to save it as a PDF.",
+    "travellers": "{n, plural, one {# traveller} other {# travellers}}",
+    "stay": "Staying at",
+    "modes": {
+      "walking": "walk",
+      "transit": "public transport",
+      "driving": "drive",
+      "cycling": "cycle"
+    },
+    "estimate": "estimate",
+    "footer": "Times and travel times are estimates. Check opening hours, prices and timetables on the official websites before you go. Made with TriPlan."
   }
 }

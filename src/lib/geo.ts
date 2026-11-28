@@ -22,9 +22,12 @@ const SPEED_KMH: Record<TravelMode, number> = { walking: 4.8, cycling: 14, trans
 const OVERHEAD_MIN: Record<TravelMode, number> = { walking: 0, cycling: 3, transit: 8, driving: 6 };
 
 /** Picks a sensible mode for a leg given the traveller's preference and the distance. */
-export function chooseMode(pref: TransportPreference, straightMeters: number): TravelMode {
+/** "step_free": the traveller finds walking difficult — public transport for anything beyond ~500 m. */
+export function chooseMode(pref: TransportPreference | "step_free", straightMeters: number): TravelMode {
   const d = straightMeters * DETOUR;
   switch (pref) {
+    case "step_free":
+      return d <= 500 ? "walking" : "transit";
     case "walking":
       return d <= 2500 ? "walking" : "transit";
     case "cycling":

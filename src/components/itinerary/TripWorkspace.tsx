@@ -16,6 +16,10 @@ import { AccommodationPanel, JourneyDetails, MODE_ICON as JOURNEY_ICON, RouteSum
 import { LogisticsBody, ROLE_ICON, useLogisticsLabel } from "./LogisticsStop";
 import { TravelPanel } from "./TravelPanel";
 import { AdmissionInfo } from "@/components/ui/AdmissionInfo";
+import { WhyThisPlan } from "./WhyThisPlan";
+import { BudgetPanel } from "./BudgetPanel";
+import { ExportLinks } from "./ExportLinks";
+import type { BudgetData } from "@/lib/expenses";
 import type { MapStop } from "@/components/map/TripMap";
 import {
   addCustomStopAction,
@@ -65,6 +69,7 @@ export function TripWorkspace({
   timeFormat,
   units,
   googleTimes = false,
+  budget = null,
 }: {
   initialTrip: TripView;
   initialPlanning: TripPlanning;
@@ -75,6 +80,8 @@ export function TripWorkspace({
   units: "metric" | "imperial";
   /** Google Maps Routes is configured: offer "Show Google Maps times" (live, never stored). */
   googleTimes?: boolean;
+  /** Budget tracker data (the owner's own budget, costs and people). */
+  budget?: BudgetData | null;
 }) {
   const t = useTranslations("itinerary");
   const locale = useLocale();
@@ -361,6 +368,18 @@ export function TripWorkspace({
             timeFormat={timeFormat}
             onSave={(v) => run(() => setLogisticsAction(trip.id, v), t("reorganized"))}
           />
+          {budget ? (
+            <BudgetPanel
+              tripId={trip.id}
+              currency={trip.currency}
+              travellers={Math.max(1, trip.adults + trip.children)}
+              days={trip.days.map((d) => ({ dayIndex: d.dayIndex, date: d.date }))}
+              budgetPerPerson={prefs.budgetPerPerson ?? null}
+              budgetSplit={prefs.budgetSplit ?? null}
+              initial={budget}
+            />
+          ) : null}
+          <ExportLinks tripId={trip.id} />
           <div className="cluster" style={{ gap: 8 }}>
             <label className="visually-hidden" htmlFor="trip-status">{t("status")}</label>
             <select id="trip-status" className="select" style={{ inlineSize: "auto", minBlockSize: 36, paddingBlock: 4, fontSize: 14 }} value={trip.status} onChange={(e) => run(() => updateTripMetaAction(trip.id, { status: e.target.value as TripView["status"] }), t("saved"))}>
@@ -432,6 +451,7 @@ export function TripWorkspace({
                 ) : null}
               </div>
             </div>
+            <WhyThisPlan reasons={day.why ?? []} />
             {liveLegs ? <p className="small muted live-note" role="status">{t("live.note")}</p> : null}
             {liveNote ? <p className="small muted live-note" role="status">{t(`live.${liveNote}`)}</p> : null}
             <p className="small muted">{t("dragHint")}</p>
