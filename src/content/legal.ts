@@ -12,12 +12,12 @@ export interface LegalDoc {
 export const LEGAL: Record<"privacy" | "terms" | "cookies" | "subscriptions", LegalDoc> = {
   privacy: {
     title: "Privacy Policy",
-    updated: "2026-11-15",
+    updated: "2026-11-29",
     sections: [
       { heading: "Who we are", body: ["TriPlan is operated by [Company legal name], [registered address], [company registration number] (\"we\", \"us\"). For privacy questions contact [privacy contact email]. If required, our Data Protection Officer is [name/contact]."] },
       { heading: "What we collect", body: [
         "Account data: email address, display name, password hash (never the password itself), optional home city and bio.",
-        "Trip data: destinations, dates, traveller counts, budgets, preferences (including food preferences and any dietary notes you choose to enter), accommodation details you provide, and the itineraries you create and edit.",
+        "Trip data: destinations, dates, traveller counts, budgets, preferences (including food preferences and any dietary notes you choose to enter), accommodation details you provide, the itineraries you create and edit, and — if you use the budget tracker — the costs you enter and the names of the people you add to a trip.",
         "Community content: posts, comments, photos, optional places and map pins, reviews, likes, saves and reports you submit. Photos are resized in your browser and their metadata (including any GPS location and camera details) is removed before they are stored.",
         "Billing data: plan, payment status and amounts. Card details are handled by our payment processor (Stripe) and never stored by TriPlan.",
         "Technical data: session cookie, language preference, IP address (used transiently for security and rate limiting) and browser user-agent stored with your session.",
@@ -33,6 +33,7 @@ export const LEGAL: Record<"privacy" | "terms" | "cookies" | "subscriptions", Le
       { heading: "Processors and sharing", body: [
         "We use service providers to run TriPlan: hosting and photo storage [hosting provider, e.g. Vercel incl. Vercel Blob], database [database provider], email delivery [email provider], payments (Stripe), and — if enabled — an AI model provider (Anthropic) to draft itineraries from your trip preferences. Map tiles are loaded from [map tile provider]. We do not sell personal data.",
         "Address search: what you type into an address, airport or station field is sent from our server to the Photon geocoding service (komoot, using OpenStreetMap data) to find matching places. Your IP address is not passed on. Results © OpenStreetMap contributors.",
+        "Explore globe: the Earth images on the globe are loaded by your browser directly from NASA's Global Imagery Browse Services (gibs.earthdata.nasa.gov). Like any website your browser contacts, NASA's servers receive your IP address and browser details. No account or trip information is sent.",
         "Google Maps travel times: only when you press \"Show Google Maps times\" on a trip day, our server sends the coordinates of that day's stops (no name, email or account details) to Google Maps Platform to calculate travel times. The results are shown to you and not stored. Google's use of this data is governed by the Google Privacy Policy (https://policies.google.com/privacy).",
         "Photos you add to community posts are public while the post is published. Deleting a post or your account deletes its photos from storage.",
         "When you click an external booking or information link (for example a hotel, flight or activity site), you leave TriPlan and that site's own privacy policy applies.",
@@ -61,6 +62,7 @@ export const LEGAL: Record<"privacy" | "terms" | "cookies" | "subscriptions", Le
       { heading: "Maps and travel times", body: [
         "Travel times labelled \"Google Maps\" are provided by Google Maps Platform. By using them you agree to be bound by the Google Maps/Google Earth Additional Terms of Service (https://maps.google.com/help/terms_maps/) and acknowledge the Google Privacy Policy (https://policies.google.com/privacy).",
         "Address search results and map data © OpenStreetMap contributors, available under the Open Database Licence.",
+        "Globe imagery: NASA Global Imagery Browse Services (GIBS) — Blue Marble shaded relief & bathymetry and Black Marble 2016 night lights. Fallback image drawn by TriPlan from GeoNames city data (CC BY 4.0).",
       ] },
       { heading: "Partner and affiliate links", body: ["Links marked \"Partner\" are affiliate links of programmes that have accepted TriPlan. If you make a booking through them, TriPlan may receive a commission from the partner. This costs you nothing extra. Partners cannot pay to change your itinerary, our destination guides or community content. Other external links are ordinary links and earn TriPlan nothing. [List the affiliate programmes TriPlan actually participates in once approved.]"] },
       { heading: "Liability", body: ["To the extent permitted by law, TriPlan is not liable for losses arising from reliance on travel information, from third-party services, or from events outside our control. Nothing in these terms limits liability that cannot be limited by law, or your statutory consumer rights."] },

@@ -272,14 +272,19 @@ No PostgreSQL installation is needed locally. To use the real Neon database loca
   `/api/trips/[id]/export?format=kml` (map) or `?format=ics` (calendar; `&detail=days` for one event
   per day). "Download my data" now includes trip costs and people.
 
-## Destinations globe (November 2026)
+## Explore globe (November 2026)
 
-- The Destinations page (`/[locale]/destinations`) now opens with an interactive 3D globe of the
-  existing destinations (same data, same `/destinations/[slug]` links). The A–Z list below is unchanged.
-- **No new dependency**: the globe is drawn with the browser's own WebGL (`src/lib/globe-gl.ts`);
-  maths in `src/lib/globe-math.ts` (unit-tested). If a browser can't do WebGL, the list still works.
-- **Earth image**: `public/globe/earth-lights.jpg` — "city lights" drawn by `scripts/globe-texture.py`
-  from GeoNames city locations (CC BY 4.0, credited on the globe). To use a satellite image instead
-  (e.g. NASA's public-domain "Black Marble" night lights), upload a 2:1 equirectangular JPEG
-  (4096 × 2048 recommended, under ~1 MB) to `public/globe/` and update `src/config/globe.ts`
-  (file name and credit).
+- **Explore and Destinations are one section.** `/[locale]/explore` opens with the interactive 3D globe
+  (region buttons fly the globe there, show only that region's pins and filter the list below; the
+  region is kept in the address as `?continent=`). `/[locale]/destinations` permanently redirects to
+  Explore (keeping `?continent=`). Destination guides keep their URLs (`/[locale]/destinations/[slug]`).
+  "Destinations" was removed from the header and footer menus; Explore is highlighted on the guides.
+- **Imagery (no key, no cost):** NASA GIBS tiles loaded by the visitor's browser —
+  `BlueMarble_ShadedRelief_Bathymetry` (day surface, relief, sea floor) and `VIIRS_Black_Marble`
+  (2016 city lights), WMTS EPSG:4326, tile matrix set `500m` (levels 0–7). Whole Earth = level 2
+  (15 tiles per layer); as you zoom in, a medium-detail block (two levels coarser) and a sharp block
+  (up to level 7, ≈ 490 m per pixel) load for what's on screen and fade in. Settings and the switch to
+  turn NASA imagery off: `src/config/globe.ts`. Credited on the globe and in the privacy policy.
+- **Fallback:** `public/globe/earth-lights.jpg` (city lights drawn from GeoNames data, CC BY 4.0) shows
+  instantly while NASA tiles load, and stays if they can't be reached.
+- **No new dependency:** own WebGL code (`src/lib/globe-gl.ts`, `globe-tiles.ts`, `globe-math.ts`).

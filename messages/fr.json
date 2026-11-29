@@ -292,7 +292,9 @@
       "oceanic": "Océanique",
       "alpine": "Alpin",
       "subarctic": "Subarctique"
-    }
+    },
+    "regions": "Régions",
+    "allRegions": "Toutes les régions"
   },
   "destinations": {
     "eyebrow": "Destinations",
@@ -1993,7 +1995,7 @@
     "footer": "Les horaires et temps de trajet sont des estimations. Vérifiez horaires d'ouverture, prix et horaires de transport sur les sites officiels avant de partir. Créé avec TriPlan."
   },
   "globe": {
-    "search": "Rechercher une destination",
+    "search": "Trouver une destination sur le globe",
     "searchPlaceholder": "Rechercher une destination…",
     "go": "Aller à la destination",
     "roleDescription": "globe interactif",

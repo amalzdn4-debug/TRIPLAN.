@@ -15,7 +15,7 @@ export function BottomNav({ signedIn }: { signedIn: boolean }) {
     { href: "/trips", label: t("myTrips"), icon: "map" },
     { href: signedIn ? "/account" : "/login", label: signedIn ? t("account") : t("login"), icon: "user" },
   ];
-  const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/explore" && pathname.startsWith("/destinations")));
   return (
     <nav className="bottom-nav" aria-label={t("mobileNav")}>
       {items.map((i) => (

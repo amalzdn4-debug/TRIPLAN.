@@ -16,13 +16,32 @@ const BUDGETS = ["budget", "mid", "premium"];
 type Filters = { q: string; continent: string; country: string; style: string; budget: string; climate: string; month: string; experience: string; sort: string };
 const EMPTY: Filters = { q: "", continent: "", country: "", style: "", budget: "", climate: "", month: "", experience: "", sort: "popular" };
 
-export function ExploreClient({ destinations, initial }: { destinations: DestinationCardData[]; initial?: Partial<Filters> }) {
+export function ExploreClient({
+  destinations,
+  initial,
+  continent,
+  onContinentChange,
+}: {
+  destinations: DestinationCardData[];
+  initial?: Partial<Filters>;
+  /** When given, the region is controlled from outside (the globe's region buttons). */
+  continent?: string;
+  onContinentChange?: (c: string) => void;
+}) {
   const t = useTranslations("explore");
   const td = useTranslations("destination");
   const locale = useLocale();
-  const [f, setF] = useState<Filters>({ ...EMPTY, ...initial });
+  const [own, setF] = useState<Filters>({ ...EMPTY, ...initial });
+  const f: Filters = continent !== undefined ? { ...own, continent } : own;
   const [open, setOpen] = useState(false);
-  const set = (k: keyof Filters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((s) => ({ ...s, [k]: e.target.value }));
+  const set = (k: keyof Filters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    if (k === "continent" && onContinentChange) onContinentChange(e.target.value);
+    setF((s) => ({ ...s, [k]: e.target.value }));
+  };
+  const resetAll = () => {
+    onContinentChange?.("");
+    setF((s) => ({ ...EMPTY, sort: s.sort }));
+  };
 
   const countries = useMemo(
     () =>
@@ -77,7 +96,7 @@ export function ExploreClient({ destinations, initial }: { destinations: Destina
         {select("budget", t("budget"), BUDGETS.map((b) => ({ value: b, label: td(`budget.${b}`) })))}
         {select("climate", t("climate"), CLIMATES.map((c) => ({ value: c, label: t(`climates.${c}`) })))}
         {select("month", t("month"), Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: monthName(i + 1, locale) })))}
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setF((s) => ({ ...EMPTY, sort: s.sort }))} disabled={!activeCount && !f.q}>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={resetAll} disabled={!activeCount && !f.q}>
           {t("reset")}
         </button>
       </aside>
@@ -122,7 +141,7 @@ export function ExploreClient({ destinations, initial }: { destinations: Destina
             </div>
             <h3>{t("noResults")}</h3>
             <p className="muted">{t("noResultsHint")}</p>
-            <button type="button" className="btn" onClick={() => setF(EMPTY)}>
+            <button type="button" className="btn" onClick={resetAll}>
               {t("reset")}
             </button>
           </div>

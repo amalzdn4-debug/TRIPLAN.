@@ -292,7 +292,9 @@
       "oceanic": "Oceanic",
       "alpine": "Alpine",
       "subarctic": "Subarctic"
-    }
+    },
+    "regions": "Regions",
+    "allRegions": "All regions"
   },
   "destinations": {
     "eyebrow": "Destinations",
@@ -1993,7 +1995,7 @@
     "footer": "Times and travel times are estimates. Check opening hours, prices and timetables on the official websites before you go. Made with TriPlan."
   },
   "globe": {
-    "search": "Search destinations",
+    "search": "Find a destination on the globe",
     "searchPlaceholder": "Search destinations…",
     "go": "Go to destination",
     "roleDescription": "interactive globe",

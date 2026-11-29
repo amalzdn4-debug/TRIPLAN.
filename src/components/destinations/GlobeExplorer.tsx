@@ -6,8 +6,9 @@ import { Link } from "@/i18n/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { SafeImage } from "@/components/media/SafeImage";
 import { createGlobeRenderer, type GlobeRenderer } from "@/lib/globe-gl";
-import { DIST, MAX_LAT, clamp, dragDegreesPerPixel, easeInOutCubic, labelBox, lngDelta, markerTiers, overlaps, project, wrapLng, zoomTier, type Box, type GlobeView } from "@/lib/globe-math";
-import { GLOBE_TEXTURE } from "@/config/globe";
+import { DIST, MAX_LAT, REGION_VIEWS, clamp, dragDegreesPerPixel, easeInOutCubic, labelBox, lngDelta, markerTiers, overlaps, project, regionFor, regionKey, wrapLng, zoomTier, type Box, type GlobeView } from "@/lib/globe-math";
+import { composeBase, composeRegion } from "@/lib/globe-tiles";
+import { GLOBE_TEXTURE, NASA_GIBS } from "@/config/globe";
 
 export interface GlobeDestination {
   slug: string;
@@ -18,10 +19,13 @@ export interface GlobeDestination {
   summary: string;
   popularity: number;
   featured: boolean;
+  continent: string;
   image: { url: string; alt: string; fallbacks?: string[] } | null;
 }
 
-const START: GlobeView = { lat: 30, lng: 12, dist: DIST.global };
+const START: GlobeView = { lat: 28, lng: 14, dist: DIST.global };
+/** Desktop: the globe sits right of centre, beside the introduction (as in the mood board). */
+const shiftFor = (w: number) => (w >= 1000 ? 0.3 : 0);
 /** Same breakpoint as the CSS: on phones the preview card is a sheet at the bottom of the globe. */
 const isPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches;
 
@@ -29,7 +33,17 @@ const isPhone = () => typeof window !== "undefined" && window.matchMedia("(max-w
  * Interactive 3D globe over the existing destinations: drag to rotate, wheel/pinch to zoom, more pins
  * as you zoom in, and a preview card that links to each destination's existing page.
  */
-export function GlobeExplorer({ destinations }: { destinations: GlobeDestination[] }) {
+export function GlobeExplorer({
+  destinations,
+  region = "",
+  intro,
+}: {
+  destinations: GlobeDestination[];
+  /** A region from the Explore filters ("europe", "asia"…): the globe flies there and shows only its pins. */
+  region?: string;
+  /** Introduction (title, text, region filters) shown beside the globe. */
+  intro?: React.ReactNode;
+}) {
   const t = useTranslations("globe");
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -48,11 +62,19 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
   const reduced = useRef(false);
   const visibleRef = useRef(true);
   const raf = useRef(0);
+  const lastFrame = useRef(0);
   const size = useRef({ w: 1, h: 1 });
   const selectedRef = useRef<string | null>(null);
   const lastPinFocus = useRef<HTMLElement | null>(null);
 
   const [status, setStatus] = useState<"loading" | "ready" | "nogl">("loading");
+  const [nasa, setNasa] = useState(false);
+  const baseCanvases = useRef<{ day: HTMLCanvasElement; night: HTMLCanvasElement } | null>(null);
+  const regionWanted = useRef("none");
+  const loadedKeys = useRef<[string, string]>(["", ""]);
+  const regionTimer = useRef(0);
+  const regionRef = useRef(region);
+  regionRef.current = region;
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [tier, setTier] = useState<1 | 2 | 3>(1);
@@ -61,7 +83,11 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
   /** Best-known first: they get their label when labels would overlap. */
   const ranked = useMemo(() => destinations.slice().sort((a, b) => (tiers.get(a) ?? 3) - (tiers.get(b) ?? 3) || b.popularity - a.popularity), [destinations, tiers]);
   const bySlug = useMemo(() => new Map(destinations.map((d) => [d.slug, d])), [destinations]);
-  const shownCount = useMemo(() => destinations.filter((d) => (tiers.get(d) ?? 3) <= tier).length, [destinations, tiers, tier]);
+  const shownCount = useMemo(
+    () => destinations.filter((d) => (!region || d.continent === region) && ((tiers.get(d) ?? 3) <= tier || (Boolean(region) && tier >= 2))).length,
+    [destinations, tiers, tier, region],
+  );
+  const regionTotal = useMemo(() => (region ? destinations.filter((d) => d.continent === region).length : destinations.length), [destinations, region]);
 
   /* ───── per-frame update of pins and card (DOM transforms only; no React re-render) ───── */
   const placePins = useCallback(() => {
@@ -79,7 +105,8 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
       const t = tiers.get(d) ?? 3;
       // Pins that would sit on top of a better-known one wait until you zoom in (so every pin can be clicked).
       const crowded = !isSel && tips.some((q) => Math.abs(q.x - p.x) < 18 && Math.abs(q.y - p.y) < 24);
-      const show = p.visible && (t <= zt || isSel) && !crowded;
+      const inRegion = !regionRef.current || d.continent === regionRef.current;
+      const show = p.visible && (t <= zt || isSel || (Boolean(regionRef.current) && zt >= 2)) && inRegion && !crowded;
       if (show) tips.push({ x: p.x, y: p.y });
       if (!show) {
         if (!el.hidden) {
@@ -125,11 +152,46 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
   }, [ranked, tiers, bySlug]);
   const tierRef = useRef<1 | 2 | 3>(1);
 
+  /** Once the view settles, load sharper NASA tiles for what's on screen (level of detail). */
+  const scheduleRegion = useCallback(() => {
+    if (!NASA_GIBS.enabled || !rendererRef.current?.hasBase()) return;
+    window.clearTimeout(regionTimer.current);
+    regionTimer.current = window.setTimeout(async () => {
+      const { w, h } = size.current;
+      const n = w >= 1000 ? 4 : 3;
+      const fine = regionFor(view.current, w, h, NASA_GIBS.maxLevel, NASA_GIBS.baseLevel, n);
+      const medium = fine ? regionFor(view.current, w, h, NASA_GIBS.maxLevel, NASA_GIBS.baseLevel, n, 2) : null;
+      const key = `${regionKey(medium)}|${regionKey(fine)}`;
+      if (!fine || key === regionWanted.current) return;
+      regionWanted.current = key;
+      const isCurrent = () => regionWanted.current === key;
+      const load = async (slot: 0 | 1, r: NonNullable<typeof fine>) => {
+        if (loadedKeys.current[slot] === regionKey(r)) return; // already showing
+        const [day, night] = await Promise.all([
+          composeRegion(NASA_GIBS.day, r, baseCanvases.current?.day ?? null, isCurrent),
+          composeRegion(NASA_GIBS.night, r, baseCanvases.current?.night ?? null, isCurrent),
+        ]);
+        if (!day || !night || !isCurrent() || !rendererRef.current) return;
+        rendererRef.current.setRegion(slot, r, day, night);
+        loadedKeys.current[slot] = regionKey(r);
+        kickRef.current();
+      };
+      // Medium detail first (wide, quick), then the sharpest on top.
+      if (medium) await load(0, medium);
+      await load(1, fine);
+    }, 220);
+  }, []);
+  const kickRef = useRef<() => void>(() => undefined);
+
   const frame = useCallback(
     (now: number) => {
       raf.current = 0;
       const v = view.current;
       let moving = false;
+      // Time-based easing: the same speed at 30, 60 or 120 frames per second.
+      const dt = Math.min(250, Math.max(1, now - (lastFrame.current || now - 16)));
+      lastFrame.current = now;
+      const k60 = dt / 16.67;
       if (fly.current) {
         const f = fly.current;
         const k = Math.min(1, (now - f.start) / f.ms);
@@ -143,31 +205,39 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
       } else {
         const vel = velocity.current;
         if (!pointers.current.size && (Math.abs(vel.lng) > 0.002 || Math.abs(vel.lat) > 0.002)) {
-          v.lng = wrapLng(v.lng + vel.lng);
-          v.lat = clamp(v.lat + vel.lat, -MAX_LAT, MAX_LAT);
-          vel.lng *= 0.92;
-          vel.lat *= 0.92;
+          v.lng = wrapLng(v.lng + vel.lng * k60);
+          v.lat = clamp(v.lat + vel.lat * k60, -MAX_LAT, MAX_LAT);
+          const decay = Math.pow(0.92, k60);
+          vel.lng *= decay;
+          vel.lat *= decay;
           moving = true;
         }
         const dz = targetDist.current - v.dist;
-        if (Math.abs(dz) > 0.0005) {
-          v.dist += dz * 0.18;
+        if (Math.abs(dz) > 0.004) {
+          v.dist += dz * (1 - Math.pow(0.8, k60));
+          moving = true;
+        } else if (dz !== 0) {
+          v.dist = targetDist.current; // settle (so detail tiles load promptly)
           moving = true;
         }
         if (auto.current && !reduced.current && !selectedRef.current && !hoverPause.current) {
-          v.lng = wrapLng(v.lng + 0.035);
+          v.lng = wrapLng(v.lng + 0.035 * k60);
           moving = true;
         }
       }
-      rendererRef.current?.draw(v);
+      v.shift = shiftFor(size.current.w);
+      const fading = rendererRef.current?.draw(v) ?? false;
       placePins();
-      if (moving && visibleRef.current) raf.current = requestAnimationFrame(frame);
+      if ((moving || fading) && visibleRef.current) raf.current = requestAnimationFrame(frame);
+      else lastFrame.current = 0;
+      if (!moving) scheduleRegion();
     },
-    [placePins],
+    [placePins, scheduleRegion],
   );
   const kick = useCallback(() => {
     if (!raf.current && visibleRef.current) raf.current = requestAnimationFrame(frame);
   }, [frame]);
+  kickRef.current = kick;
 
   /* ───── set-up ───── */
   useEffect(() => {
@@ -183,6 +253,7 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
     const resize = () => {
       const b = stage.getBoundingClientRect();
       size.current = { w: b.width, h: b.height };
+      view.current.shift = shiftFor(b.width);
       r.resize(b.width, b.height, Math.min(window.devicePixelRatio || 1, 2));
       placePins();
       kick();
@@ -201,7 +272,20 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
     };
     document.addEventListener("visibilitychange", onVis);
     kick();
+    let cancelled = false;
+    if (NASA_GIBS.enabled) {
+      // Whole-Earth NASA images (5 × 3 tiles per layer); the local image stays if they can't load.
+      Promise.all([composeBase(NASA_GIBS.day), composeBase(NASA_GIBS.night)]).then(([day, night]) => {
+        if (cancelled || !day || !night) return;
+        baseCanvases.current = { day, night };
+        r.setBase(day, night);
+        setNasa(true);
+        kick();
+      });
+    }
     return () => {
+      cancelled = true;
+      window.clearTimeout(regionTimer.current);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
@@ -241,6 +325,23 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
     [kick],
   );
 
+  // Region filter (from the Explore page): fly there; show only that region's pins.
+  useEffect(() => {
+    const target = region ? REGION_VIEWS[region] : null;
+    if (target) {
+      auto.current = false;
+      if (selectedRef.current && bySlug.get(selectedRef.current)?.continent !== region) {
+        selectedRef.current = null;
+        setSelected(null);
+      }
+      flyTo(target);
+    } else if (status === "ready") {
+      placePins();
+      kick();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [region]);
+
   const select = useCallback(
     (slug: string, fromKeyboard = false) => {
       const d = bySlug.get(slug);
@@ -253,11 +354,14 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
       // On phones the card covers the lower part of the globe: put the destination in the upper part.
       const shift = isPhone() ? dragDegreesPerPixel(dist, size.current.h) * size.current.h * 0.22 : 0;
       flyTo({ lat: d.lat - shift, lng: d.lng, dist });
-      setTimeout(() => {
-        // Phones: bring the whole card into view (above the bottom menu bar).
-        if (isPhone()) cardRef.current?.scrollIntoView({ block: "nearest", behavior: reduced.current ? "auto" : "smooth" });
-        if (fromKeyboard) cardRef.current?.focus({ preventScroll: isPhone() });
-      }, 60);
+      // Phones: the card is a bottom sheet fixed to the screen (always fully visible); bring the globe
+      // up under the header so the chosen pin shows above the sheet.
+      if (isPhone() && stageRef.current) {
+        const header = (document.querySelector(".site-header") as HTMLElement | null)?.offsetHeight ?? 64;
+        const top = stageRef.current.getBoundingClientRect().top + window.scrollY - header;
+        if (Math.abs(window.scrollY - top) > 8) window.scrollTo({ top, behavior: reduced.current ? "auto" : "smooth" });
+      }
+      if (fromKeyboard) setTimeout(() => cardRef.current?.focus({ preventScroll: true }), 60);
     },
     [bySlug, flyTo],
   );
@@ -370,6 +474,7 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
   const sel = selected ? bySlug.get(selected) : null;
   return (
     <div className="globe">
+      {intro ? <div className="globe-intro">{intro}</div> : null}
       <form
         className="globe-search"
         role="search"
@@ -413,6 +518,7 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
       >
         <div className="globe-halo" aria-hidden />
         <canvas ref={canvasRef} className="globe-canvas" aria-hidden />
+        {intro ? <div className="globe-scrim" aria-hidden /> : null}
         {status === "nogl" ? <p className="globe-nogl">{t("noWebgl")}</p> : null}
         <div className="globe-pins">
           {destinations.map((d) => (
@@ -426,6 +532,7 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
               hidden
               tabIndex={-1}
               data-slug={d.slug}
+              data-continent={d.continent}
               className={`globe-pin globe-pin--t${tiers.get(d) ?? 3} ${selected === d.slug ? "is-selected" : ""}`}
               aria-label={t("pinLabel", { city: d.city, country: d.country })}
               aria-pressed={selected === d.slug}
@@ -476,9 +583,13 @@ export function GlobeExplorer({ destinations }: { destinations: GlobeDestination
           <button type="button" className="globe-ctl" aria-label={t("reset")} onClick={() => { stopAuto(); flyTo(START); }}><Icon name="globe" /></button>
         </div>
         <p id="globe-help" className="globe-help">{t("help")}</p>
-        <p className="globe-status" role="status" aria-live="polite">{status === "ready" ? (shownCount >= destinations.length ? t("showingAll", { total: destinations.length }) : t("showing", { n: shownCount, total: destinations.length })) : ""}</p>
+        <p className="globe-status" role="status" aria-live="polite">{status === "ready" ? (shownCount >= regionTotal ? t("showingAll", { total: regionTotal }) : t("showing", { n: shownCount, total: regionTotal })) : ""}</p>
         <p className="globe-credit">
-          <a href={GLOBE_TEXTURE.creditUrl} target="_blank" rel="noopener noreferrer">{GLOBE_TEXTURE.credit}</a>
+          {nasa ? (
+            <a href={NASA_GIBS.creditUrl} target="_blank" rel="noopener noreferrer">{NASA_GIBS.credit}</a>
+          ) : (
+            <a href={GLOBE_TEXTURE.creditUrl} target="_blank" rel="noopener noreferrer">{GLOBE_TEXTURE.credit}</a>
+          )}
         </p>
       </div>
     </div>

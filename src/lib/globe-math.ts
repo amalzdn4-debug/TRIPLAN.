@@ -6,9 +6,11 @@ export interface GlobeView {
   lat: number; // centre latitude (degrees)
   lng: number; // centre longitude (degrees)
   dist: number; // camera distance from the globe's centre (radius = 1)
+  /** Horizontal offset of the globe's centre, as a fraction of half the width (0 = centred). */
+  shift?: number;
 }
 
-export const DIST = { min: 1.45, max: 5.6, global: 4.5, continent: 2.7, country: 1.85 } as const;
+export const DIST = { min: 1.12, max: 4.0, global: 4.0, continent: 2.6, country: 1.8 } as const;
 export const FOV_DEG = 30;
 export const MAX_LAT = 75;
 const RAD = Math.PI / 180;
@@ -72,7 +74,7 @@ export function project(lat: number, lng: number, view: GlobeView, width: number
   const f = 1 / Math.tan((FOV_DEG * RAD) / 2);
   const scale = (f * height) / 2;
   return {
-    x: width / 2 + (x / depth) * scale,
+    x: width / 2 + ((view.shift ?? 0) * width) / 2 + (x / depth) * scale,
     y: height / 2 - (y / depth) * scale,
     visible,
     facing: clamp((z - horizon) / (1 - horizon), 0, 1),
@@ -117,3 +119,73 @@ export function labelBox(x: number, y: number, chars: number, pinHeight: number)
   const w = Math.min(220, 20 + chars * 7);
   return { x: x - w / 2, y: y - pinHeight - 28, w, h: 22 };
 }
+
+/* ───── NASA GIBS tiles (EPSG:4326, 512 px tiles, level 0 = 0.5625°/px, so a tile spans 288°/2^level) ───── */
+
+export const TILE_PX = 512;
+export const tileDeg = (level: number) => 288 / 2 ** level;
+export const tileCols = (level: number) => Math.ceil(360 / tileDeg(level));
+export const tileRows = (level: number) => Math.ceil(180 / tileDeg(level));
+
+/** Approximate width of the visible ground across the screen, in degrees. */
+export function visibleSpanDeg(dist: number, width: number, height: number): number {
+  // Vertical: the view's half-height at the surface, as an arc; never more than the visible cap.
+  const cap = (2 * Math.acos(1 / Math.max(1.0001, dist))) / RAD;
+  const vertical = Math.min(cap, (2 * Math.atan(Math.tan((FOV_DEG * RAD) / 2) * (dist - 1))) / RAD);
+  return Math.min(360, (vertical * Math.max(width, height)) / Math.max(1, height));
+}
+
+export interface TileRegion {
+  level: number;
+  col0: number; // first column (may be negative before wrapping)
+  row0: number;
+  cols: number;
+  rows: number;
+  lng0: number; // west edge (degrees, may be < −180 near the date line)
+  latTop: number; // north edge
+  spanLng: number;
+  spanLat: number;
+}
+
+/**
+ * A block of n×n detail tiles covering what's on screen, at the finest level whose block still covers
+ * the visible ground. The block is centred on the middle of the screen (the globe itself may sit to the
+ * right of it). `coarser` gives a wider block a few levels down, drawn underneath so the sharp block's
+ * edges blend into medium detail instead of the whole-Earth image. Null at world view.
+ */
+export function regionFor(
+  view: Pick<GlobeView, "lat" | "lng" | "dist" | "shift">,
+  width: number,
+  height: number,
+  maxLevel = 7,
+  baseLevel = 2,
+  n = 3,
+  coarser = 0,
+): TileRegion | null {
+  const spanX = visibleSpanDeg(view.dist, width, height);
+  const degPerPx = spanX / Math.max(1, Math.max(width, height));
+  let level = Math.floor(Math.log2((288 * n) / Math.max(spanX * 1.15, 1e-6)));
+  level = Math.min(maxLevel, level) - coarser;
+  if (level <= baseLevel) return null;
+  const T = tileDeg(level);
+  // The screen's centre is west of the globe's centre when the globe is shifted right.
+  const lngC = wrapLng(view.lng - (((view.shift ?? 0) * width) / 2) * degPerPx / Math.max(0.2, Math.cos((view.lat * Math.PI) / 180)));
+  const col = Math.floor((lngC + 180) / T);
+  const row = clamp(Math.floor((90 - view.lat) / T), 0, tileRows(level) - 1);
+  const col0 = col - Math.floor((n - 1) / 2);
+  const row0 = clamp(row - Math.floor((n - 1) / 2), 0, Math.max(0, tileRows(level) - n));
+  return { level, col0, row0, cols: n, rows: n, lng0: -180 + col0 * T, latTop: 90 - row0 * T, spanLng: n * T, spanLat: n * T };
+}
+
+export const regionKey = (r: TileRegion | null) => (r ? `${r.level}/${r.row0}/${(((r.col0 % tileCols(r.level)) + tileCols(r.level)) % tileCols(r.level))}` : "none");
+
+/** Where each region of the Explore filters sits on the globe. */
+export const REGION_VIEWS: Record<string, { lat: number; lng: number; dist: number }> = {
+  europe: { lat: 50, lng: 12, dist: 2.2 },
+  mena: { lat: 27, lng: 28, dist: 2.4 },
+  asia: { lat: 28, lng: 100, dist: 2.9 },
+  north_america: { lat: 40, lng: -98, dist: 2.7 },
+  south_america: { lat: -18, lng: -60, dist: 2.7 },
+  africa: { lat: 2, lng: 20, dist: 2.7 },
+  oceania: { lat: -22, lng: 145, dist: 2.6 },
+};

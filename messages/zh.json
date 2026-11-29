@@ -292,7 +292,9 @@
       "oceanic": "海洋性",
       "alpine": "高山",
       "subarctic": "亚寒带"
-    }
+    },
+    "regions": "地区",
+    "allRegions": "所有地区"
   },
   "destinations": {
     "eyebrow": "目的地",
@@ -1993,7 +1995,7 @@
     "footer": "时间和路程时间均为估计。出发前请在官方网站核实开放时间、价格和交通时刻表。由 TriPlan 制作。"
   },
   "globe": {
-    "search": "搜索目的地",
+    "search": "在地球仪上查找目的地",
     "searchPlaceholder": "搜索目的地…",
     "go": "前往目的地",
     "roleDescription": "交互式地球仪",

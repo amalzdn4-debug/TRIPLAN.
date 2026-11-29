@@ -49,3 +49,58 @@ describe("globe maths", () => {
     expect(dragDegreesPerPixel(DIST.min, 600)).toBeLessThan(dragDegreesPerPixel(DIST.max, 600));
   });
 });
+
+import { regionFor, tileDeg, tileCols, tileRows, regionKey, REGION_VIEWS } from "@/lib/globe-math";
+describe("NASA tile level of detail", () => {
+  it("tile grid matches GIBS EPSG:4326 (288°/2^level, 512 px)", () => {
+    expect([tileDeg(2), tileCols(2), tileRows(2)]).toEqual([72, 5, 3]);
+    expect([tileDeg(7), tileCols(7), tileRows(7)]).toEqual([2.25, 160, 80]);
+  });
+  it("world view uses the base image only; zooming in picks finer levels", () => {
+    expect(regionFor({ lat: 0, lng: 0, dist: 4 }, 1400, 860)).toBeNull();
+    const mid = regionFor({ lat: 45, lng: 10, dist: 2.2 }, 1400, 860)!;
+    const close = regionFor({ lat: 45, lng: 10, dist: 1.2 }, 1400, 860)!;
+    expect(mid.level).toBeGreaterThanOrEqual(3);
+    expect(close.level).toBeGreaterThan(mid.level);
+    expect(close.level).toBeLessThanOrEqual(7);
+  });
+  it("the 3×3 block contains the view centre and covers the visible ground", () => {
+    for (const v of [{ lat: 41.9, lng: 12.5, dist: 1.6 }, { lat: -33.9, lng: 18.4, dist: 2 }, { lat: 64, lng: -21, dist: 1.3 }]) {
+      const r = regionFor(v, 1200, 800)!;
+      const dl = (((v.lng - r.lng0) % 360) + 360) % 360;
+      expect(dl).toBeGreaterThanOrEqual(0);
+      expect(dl).toBeLessThan(r.spanLng);
+      expect(v.lat).toBeLessThanOrEqual(r.latTop);
+      expect(v.lat).toBeGreaterThan(r.latTop - r.spanLat);
+    }
+  });
+  it("wraps across the date line", () => {
+    const r = regionFor({ lat: -17, lng: 179.9, dist: 1.5 }, 1200, 800)!;
+    expect(r.lng0 + r.spanLng).toBeGreaterThan(180);
+    expect(regionKey(r)).toMatch(/^\d+\/\d+\/\d+$/);
+  });
+  it("every Explore region has a place on the globe", () => {
+    expect(Object.keys(REGION_VIEWS).sort()).toEqual(["africa", "asia", "europe", "mena", "north_america", "oceania", "south_america"]);
+  });
+});
+describe("progressive detail blocks", () => {
+  const contains = (r: NonNullable<ReturnType<typeof regionFor>>, lat: number, lng: number) => {
+    const dl = (((lng - r.lng0) % 360) + 360) % 360;
+    return dl < r.spanLng && lat <= r.latTop && lat > r.latTop - r.spanLat;
+  };
+  it("with the globe shifted right, the block is centred on the screen's middle (west of the globe's centre)", () => {
+    const v = { lat: 42, lng: 12.5, dist: 1.5, shift: 0.3 };
+    const centred = regionFor({ ...v, shift: 0 }, 1440, 828, 7, 2, 4)!;
+    const shifted = regionFor(v, 1440, 828, 7, 2, 4)!;
+    expect(shifted.lng0).toBeLessThanOrEqual(centred.lng0);
+    expect(contains(shifted, v.lat, v.lng)).toBe(true);
+  });
+  it("the medium block is two levels coarser and contains the sharp one", () => {
+    const v = { lat: 42, lng: 12.5, dist: 1.3, shift: 0.3 };
+    const fine = regionFor(v, 1440, 828, 7, 2, 4)!;
+    const medium = regionFor(v, 1440, 828, 7, 2, 4, 2)!;
+    expect(medium.level).toBe(fine.level - 2);
+    expect(medium.spanLng).toBe(fine.spanLng * 4);
+    for (const [la, lo] of [[fine.latTop - 0.01, fine.lng0 + 0.01], [fine.latTop - fine.spanLat + 0.01, fine.lng0 + fine.spanLng - 0.01]]) expect(contains(medium, la, lo)).toBe(true);
+  });
+});

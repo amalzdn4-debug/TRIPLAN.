@@ -18,7 +18,8 @@ async function destinationSlugs(): Promise<string[]> {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const paths = [...PUBLIC_PATHS, "/destinations", ...(await destinationSlugs()).map((s) => `/destinations/${s}`)];
+  // "/destinations" now redirects to Explore, so only the guides themselves are listed.
+  const paths = [...PUBLIC_PATHS, ...(await destinationSlugs()).map((s) => `/destinations/${s}`)];
   return paths.map((p) => ({
     url: `${base}/en${p}`,
     changeFrequency: p.startsWith("/legal") ? "yearly" : "weekly",

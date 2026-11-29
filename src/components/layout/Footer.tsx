@@ -30,7 +30,6 @@ export async function Footer({ signedIn }: { signedIn: boolean }) {
             <ul>
               <li><Link href="/plan">{nav("plan")}</Link></li>
               <li><Link href="/explore">{nav("explore")}</Link></li>
-              <li><Link href="/destinations">{nav("destinations")}</Link></li>
               <li><Link href="/trips">{nav("myTrips")}</Link></li>
               <li><Link href="/pricing">{t("pricing")}</Link></li>
             </ul>

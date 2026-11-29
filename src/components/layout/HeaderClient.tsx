@@ -17,7 +17,6 @@ const NAV = [
   { href: "/", key: "home", icon: "home" },
   { href: "/plan", key: "plan", icon: "sparkles" },
   { href: "/explore", key: "explore", icon: "compass" },
-  { href: "/destinations", key: "destinations", icon: "pin" },
   { href: "/community", key: "community", icon: "users" },
   { href: "/about", key: "about", icon: "info" },
 ] as const;
@@ -51,7 +50,9 @@ export function HeaderClient({ labels, user }: { labels: Labels; user: { name: s
     };
   }, [drawer]);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
+  // Explore covers the destination guides too (/destinations/…).
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/") || (href === "/explore" && pathname.startsWith("/destinations"));
 
   return (
     <>
